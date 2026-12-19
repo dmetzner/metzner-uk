@@ -1,7 +1,7 @@
 name: CI
 
-# The hub is deployed verbatim — deploy.yml uploads `path: .` straight to Pages, so nothing
-# else stands between a hand edit and production. This is that something.
+# The hub is deployed almost verbatim — deploy.yml uploads `_site` (the repo minus dev files,
+# scripts/stage-site.sh) straight to Pages, so nothing else stands between a hand edit and production. This is that something.
 on:
   push:
     branches: [main]
