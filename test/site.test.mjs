@@ -1,4 +1,4 @@
-// The hub is hand-written and deployed verbatim — `path: .` straight to Pages, no build step
+// The hub is hand-written and deployed verbatim — the checkout minus dev files, no build step
 // that would catch a typo first. So the things worth testing are the ones a hand edit breaks
 // silently: a renamed asset still referenced, a host that drifts from CNAME, an og.png whose
 // real size stops matching the dimensions the meta tags promise.
@@ -229,4 +229,24 @@ test("security.txt is present, canonical to this host, and not about to expire",
   const expires = new Date(txt.match(/^Expires: (.+)$/m)?.[1] ?? assert.fail("no Expires"));
   const days = (expires - Date.now()) / 86_400_000;
   assert.ok(days > 30, `security.txt Expires in ${Math.floor(days)} days — move it a year out`);
+});
+
+test("the Pages artifact holds the site but none of the dev files", async () => {
+  // deploy.yml uploads what scripts/stage-site.sh stages, so run the same script here.
+  const { execFileSync } = await import("node:child_process");
+  const os = await import("node:os");
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "hub-site-"));
+  try {
+    execFileSync(path.join(root, "scripts/stage-site.sh"), [out], { cwd: root });
+    for (const dev of ["package.json", "package-lock.json", "README.md", "test", "scripts", ".github", ".git", "node_modules"]) {
+      assert.ok(!fs.existsSync(path.join(out, dev)), `dev file published: ${dev}`);
+    }
+    const needed = [".well-known/security.txt", "CNAME", "robots.txt", "sitemap.xml", "og.png"];
+    for (const [name, markup] of Object.entries(documents)) {
+      needed.push(name, ...localRefs(markup).map((ref) => ref.replace(/^\//, "").split(/[?#]/)[0] || "index.html"));
+    }
+    for (const file of needed) assert.ok(fs.existsSync(path.join(out, file)), `missing from the artifact: ${file}`);
+  } finally {
+    fs.rmSync(out, { recursive: true, force: true });
+  }
 });
