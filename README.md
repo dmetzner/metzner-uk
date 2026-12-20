@@ -24,6 +24,7 @@ robots.txt        allow-all + sitemap pointer
 .well-known/security.txt  RFC 9116 contact; static Expires, a test fails a month before it lapses
 sitemap.xml       `/` and `/legal.html`
 scripts/gen-og.mjs  regenerates og.png (`npm run og`) — sharp is the repo's only dev dependency
+scripts/stage-site.sh  copies what Pages publishes into _site/ (the checkout minus dev files)
 CNAME             metzner.uk
 .github/          Pages deploy, CI (`node --test`), Dependabot (actions + npm)
 ```
@@ -42,8 +43,10 @@ fonts (CORS), so use a local server.
 ## Deploy
 
 GitHub Pages, on every push to `main` via `.github/workflows/deploy.yml`. It's a
-static upload — there's nothing to compile, so the workflow just publishes the
-repo as the Pages artifact. `CNAME` pins the custom domain.
+static upload — there's nothing to compile. The workflow runs `scripts/stage-site.sh`,
+which copies the checkout minus an **exclude-list** of dev files (`.github/`, `test/`,
+`scripts/`, `package*.json`, `README.md`, …) into `_site/` and publishes that. Any new
+root file ships unless you add it to that list. `CNAME` pins the custom domain.
 
 DNS for the apex: A records to GitHub Pages
 (`185.199.108–111.153`), or an ALIAS/ANAME to `dmetzner.github.io`.
