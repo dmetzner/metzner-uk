@@ -250,3 +250,8 @@ test("the Pages artifact holds the site but none of the dev files", async () => 
     fs.rmSync(out, { recursive: true, force: true });
   }
 });
+
+test("app-ads.txt names the AdMob publisher (AdMob reads it from the developer website)", () => {
+	const line = fs.readFileSync(path.join(root, "app-ads.txt"), "utf8").trim();
+	assert.match(line, /^google\.com, pub-\d{16}, DIRECT, f08c47fec0942fa0$/);
+});
