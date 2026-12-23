@@ -168,10 +168,12 @@ addEventListener("scroll", () => {
 function stayPlain() {
   const leftAt = flying ? current : -1;
   flying = false;
+  liftCover(-1);
   letTapBuds(true);
   stop();
   clearTimeout(restTimer);
   root.classList.remove("flying", "resting");
+  for (const animation of stage.getAnimations({ subtree: true })) animation.cancel();
   main.style.height = "";
   for (const world of worlds) {
     world.element.style.cssText = "";
@@ -243,6 +245,9 @@ function layout() {
   main.style.height = `${(LENGTH + 1) * height}px`;
   if (returns) {
     scrollTo({ top: restingPlace(plainWorld), behavior: "instant" });
+    // Arrive at once: gliding there, she would still be in the world she flew in before.
+    scrolled = scrollY / height;
+    enter(plainWorld);
   } else if (Math.abs(scrollY / height - progress) > 0.01) {
     scrollTo({ top: progress * height, behavior: "instant" });
   }
@@ -266,8 +271,8 @@ let hasScrolled = scrollY > 8;
 let hinting = false;
 
 function updateHint() {
-  next.hidden = !hinting;
-  if (!hinting) return;
+  next.hidden = !hinting || paused;
+  if (next.hidden) return;
   const spot = next.getBoundingClientRect();
   const covered = all(".text > *", worlds[RIDDLEWISP].element).some((element) => {
     const box = element.getBoundingClientRect();
@@ -622,6 +627,7 @@ function enter(world) {
   enteredAt = clock;
   bloomedAt = 0;
   scannedAt = -Infinity;
+  afloat = false;
   liftCover(-1);
   speech.classList.remove("on");
   duck.classList.remove("asleep");
@@ -747,7 +753,7 @@ addEventListener("resize", () => {
 
 function showPause() {
   root.classList.toggle("paused", paused);
-  pause.setAttribute("aria-label", paused ? "Play the animation" : "Pause the animation");
+  pause.setAttribute("aria-label", paused ? "Play motion" : "Pause motion");
   const hadFocus = pause === document.activeElement;
   pause.hidden = staysPlain.matches || !(flying || paused);
   if (!hadFocus || !pause.hidden) return;
@@ -759,6 +765,13 @@ function showPause() {
 // The choice belongs to the tab's history entry: it survives a reload, but not a new visit.
 const keepPaused = () => history.replaceState({ ...history.state, paused }, "");
 addEventListener("hashchange", keepPaused);
+
+addEventListener("keydown", ({ key }) => {
+  if (key === "Escape" && pause.matches(":hover, :focus-visible")) pause.classList.add("quiet");
+});
+for (const type of ["pointerleave", "blur"]) {
+  pause.addEventListener(type, () => pause.classList.remove("quiet"));
+}
 
 pause.addEventListener("click", () => {
   paused = !paused;

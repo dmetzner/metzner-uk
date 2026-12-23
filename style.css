@@ -586,6 +586,34 @@ footer a {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* The tooltip shows the button's name, for a mouse or the keyboard only: a tap would leave it behind. */
+.pause::after {
+  content: attr(aria-label);
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  padding: 5px 11px;
+  border-radius: 9px;
+  border-right: 6px solid transparent; /* keeps clear of the focus ring, and the mouse on the button */
+  background: #0e1a30f2 padding-box;
+  color: #fff6de;
+  font: 600 0.9rem/1.4 "Hanken Grotesk", system-ui, sans-serif;
+  white-space: nowrap;
+  translate: 0 -50%;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.pause:focus-visible:not(.quiet)::after {
+  visibility: visible;
+  opacity: 1;
+}
+@media (hover: hover) {
+  .pause:hover:not(.quiet)::after {
+    visibility: visible;
+    opacity: 1;
+  }
+}
 .paused .bars,
 html:not(.paused) .play { display: none; }
 
@@ -962,7 +990,12 @@ html:not(.paused) .play { display: none; }
   html { scroll-behavior: auto; }
 }
 .paused { scroll-behavior: auto; }
-.paused .next svg { animation: none; }
+.paused *,
+.paused ::before,
+.paused ::after {
+  animation: none !important;
+  transition: none !important;
+}
 
 @media (prefers-contrast: more) {
   .note { opacity: 1; }
@@ -974,5 +1007,6 @@ html:not(.paused) .play { display: none; }
   .pond .actions a,
   .bud-hint,
   .speech,
+  .pause::after,
   .next { border: 2px solid; }
 }
