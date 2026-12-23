@@ -138,8 +138,16 @@ function notePlainWorld() {
   plainWorld = Math.max(worlds.filter(isReached).length - 1, 0);
 }
 
+// How far the flight has come, in screen heights. Noted for the same reason.
+let progress = 0;
+
+function noteProgress() {
+  if (flying && stage.clientHeight === height) progress = scrollY / height;
+}
+
 addEventListener("scroll", () => {
-  if (!flying && plainWorld !== null) notePlainWorld();
+  noteProgress();
+  if (!flying && plainWorld !== null && innerWidth === laidOutWidth) notePlainWorld();
 }, { passive: true });
 
 function stayPlain() {
@@ -156,14 +164,14 @@ function stayPlain() {
   }
   if (leftAt >= 0) plainWorld = leftAt;
   else if (plainWorld === null) notePlainWorld();
-  if (leftAt > 0) worlds[leftAt].element.scrollIntoView({ behavior: "instant" });
+  if (leftAt >= 0) worlds[leftAt].element.scrollIntoView({ behavior: "instant" });
   updateHint();
 }
 
 function layout() {
   if (reducedMotion.matches) return stayPlain();
   const plainScroll = scrollY;
-  const progress = flying ? scrollY / height : 0;
+  noteProgress();
   const returns = !flying && plainWorld !== null;
   root.classList.add("flying");
   for (const world of worlds) {
@@ -561,7 +569,9 @@ function flyDuck(wish, dt, settled, t) {
   const tilt = clamp(velocity.x * 0.03, -20, 20).toFixed(1);
   const stretch = (1 + clamp(speed / 5000, 0, 0.12)).toFixed(3);
   duck.style.transform = `${moveTo(position)} rotate(${tilt}deg) scale(${stretch})`;
-  duck.classList.toggle("tappable", speed < 130 && settled);
+  // When the beam catches her she jumps, but only a little: a tap still counts.
+  const isStartled = t - scannedAt < 2;
+  duck.classList.toggle("tappable", settled && (speed < 130 || isStartled));
 }
 
 /** The world after `from` opens as a circle around the duck; `opening` runs from 0 to 1. */
@@ -701,7 +711,13 @@ addEventListener("resize", () => {
   const sameHeight = flying ? stage.clientHeight === height : !hasMouse.matches;
   if (innerWidth === laidOutWidth && sameHeight) return;
   laidOutWidth = innerWidth;
+  const world = flying ? null : plainWorld;
   layout();
+  if (flying || world === null) return;
+  // Plain before and after: the lines wrap anew, and another world may have slid into view.
+  notePlainWorld();
+  if (plainWorld !== world) worlds[world].element.scrollIntoView({ behavior: "instant" });
+  plainWorld = world;
 });
 layout();
 document.fonts.ready.then(layout);
