@@ -137,7 +137,12 @@ test("every product is a heading that starts with its name", () => {
 test("no style depends on the window's height, which a phone's toolbar changes while scrolling", () => {
   const queries = [...css.matchAll(/@media ([^{]+)\{/g)].map((m) => m[1]);
   assert.ok(queries.length > 0, "sanity: the stylesheet has media queries");
-  for (const query of queries) assert.doesNotMatch(query, /height/, `@media ${query.trim()}`);
+  for (const query of queries) {
+    if (!query.includes("landscape")) assert.doesNotMatch(query, /height/, `@media ${query.trim()}`);
+  }
+  // A phone on its side never flies, so its block may ask for the height, but only for the plain page.
+  const sideways = css.match(/@media \(orientation: landscape\)[^{]+\{\n([\s\S]*?)\n\}/)[1];
+  for (const [rule] of sideways.matchAll(/^  \S.*[{,]$/gm)) assert.match(rule, /^  :root:not\(\.flying\) /);
   assert.match(read("main.js"), /height: 100svh/, "main.js measures the height that stays the same");
 });
 

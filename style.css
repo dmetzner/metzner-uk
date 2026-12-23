@@ -968,6 +968,10 @@ html:not(.paused) .play { display: none; }
     margin: 0;
   }
   .flying .pond { padding-top: 80px; }
+  .flying .speech {
+    padding: 10px 14px;
+    font-size: 1.05rem;
+  }
   .flying .pond footer { bottom: calc(100vh - 100svh); }
 }
 /* Every layer costs a phone graphics memory. When it runs out, pieces of the open world go missing
@@ -1021,7 +1025,91 @@ html:not(.paused) .play { display: none; }
     line-height: 1.42;
   }
   .compact .note { margin-top: 10px; }
-  .compact .actions a:first-child { padding: 11px 20px; }
+  .compact :is(.actions a:first-child, .pond .actions a) { padding: 11px 20px; }
+}
+
+/* ── a phone on its side: the words on the left, the picture on the right ── */
+@media (orientation: landscape) and (max-height: 519px) and (min-width: 600px) and (pointer: coarse) {
+  :root:not(.flying) .world {
+    min-height: max(100svh, 340px);
+    padding: 48px 28px 32px;
+    align-items: center;
+  }
+  :root:not(.flying) :is(h1, h2) { font-size: clamp(1.9rem, 4.6vw, 2.7rem); }
+  :root:not(.flying) .name { margin-bottom: 10px; }
+  :root:not(.flying) .lead {
+    margin: 12px 0 16px;
+    font-size: 1.05rem;
+  }
+  :root:not(.flying) .note { margin-top: 12px; }
+  :root:not(.flying) .world:not(.pond) .text { max-width: 44vw; }
+
+  :root:not(.flying) .riddlewisp::after {
+    background: linear-gradient(90deg, rgba(12, 7, 3, 0.9), rgba(12, 7, 3, 0.55) 45%, transparent 75%);
+  }
+  :root:not(.flying) .covers {
+    position: absolute;
+    right: 3vw;
+    bottom: 9%;
+    margin: 0;
+  }
+  :root:not(.flying) .covers img { width: 16vw; }
+  :root:not(.flying) .covers picture + picture img { margin-left: -3vw; }
+  :root:not(.flying) .riddlewisp .still-duck {
+    top: 20px;
+    right: 38vw;
+    bottom: auto;
+    width: 64px;
+  }
+  :root:not(.flying) .dailypresent::before,
+  :root:not(.flying) .dailypresent::after { display: none; }
+  :root:not(.flying) .bouquet {
+    position: absolute;
+    top: 50%;
+    right: 8vw;
+    width: auto;
+    height: min(92%, 57vw, 480px);
+    margin: 0;
+    translate: 0 -50%;
+  }
+  :root:not(.flying) .bud-hint {
+    position: absolute;
+    right: 28vw;
+    bottom: 12px;
+    max-width: 46vw;
+    margin: 0;
+    translate: 50%;
+  }
+  :root:not(.flying) .figures {
+    position: absolute;
+    right: -3vw;
+    bottom: 0;
+    width: 52vw;
+    margin: 0;
+  }
+  :root:not(.flying) .shelf {
+    bottom: 12%;
+    width: 46vw;
+    height: 200px;
+  }
+  :root:not(.flying) .phone {
+    position: absolute;
+    top: 50%;
+    right: 14vw;
+    width: 172px;
+    margin: 0;
+    translate: 0 -50%;
+  }
+  :root:not(.flying) .pond {
+    grid-template-rows: auto 1fr auto;
+    padding-bottom: 0;
+  }
+  :root:not(.flying) .pond footer { position: relative; }
+  :root:not(.flying) .pond .text { gap: 14px; }
+  :root:not(.flying) .pond .still-duck {
+    width: 84px;
+    margin-top: 12px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
