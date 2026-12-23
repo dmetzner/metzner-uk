@@ -129,6 +129,19 @@ function measureText() {
   return fits;
 }
 
+// The world the reader is in on the plain page. Noted while they scroll: once the window has
+// changed its size, the browser has already moved the page.
+let plainWorld = null;
+
+function notePlainWorld() {
+  const isReached = ({ element }) => element.getBoundingClientRect().top <= innerHeight / 2;
+  plainWorld = Math.max(worlds.filter(isReached).length - 1, 0);
+}
+
+addEventListener("scroll", () => {
+  if (!flying && plainWorld !== null) notePlainWorld();
+}, { passive: true });
+
 function stayPlain() {
   const leftAt = flying ? current : -1;
   flying = false;
@@ -141,6 +154,8 @@ function stayPlain() {
     set(world, "--in", 1);
     set(world, "--out", 0);
   }
+  if (leftAt >= 0) plainWorld = leftAt;
+  else if (plainWorld === null) notePlainWorld();
   if (leftAt > 0) worlds[leftAt].element.scrollIntoView({ behavior: "instant" });
   updateHint();
 }
@@ -149,9 +164,7 @@ function layout() {
   if (reducedMotion.matches) return stayPlain();
   const plainScroll = scrollY;
   const progress = flying ? scrollY / height : 0;
-  const isReached = ({ element }) => element.getBoundingClientRect().top <= innerHeight / 2;
-  const plainWorld = worlds.filter(isReached).length - 1;
-  const returns = !flying && position !== null;
+  const returns = !flying && plainWorld !== null;
   root.classList.add("flying");
   for (const world of worlds) {
     world.element.classList.remove("closed");
@@ -170,7 +183,7 @@ function layout() {
     const wasFlying = flying;
     stayPlain();
     // Measuring collapsed the page for a moment, which moves the reader to the top.
-    if (!wasFlying) scrollTo({ top: plainScroll, behavior: "instant" });
+    if (!wasFlying && scrollY !== plainScroll) scrollTo({ top: plainScroll, behavior: "instant" });
     return;
   }
   flying = true;
@@ -202,7 +215,7 @@ function layout() {
 
   main.style.height = `${(LENGTH + 1) * height}px`;
   if (returns) {
-    scrollTo({ top: restingPlace(Math.max(plainWorld, 0)), behavior: "instant" });
+    scrollTo({ top: restingPlace(plainWorld), behavior: "instant" });
   } else if (Math.abs(scrollY / height - progress) > 0.01) {
     scrollTo({ top: progress * height, behavior: "instant" });
   }
@@ -665,7 +678,7 @@ document.addEventListener("visibilitychange", () => (document.hidden ? stop() : 
 duck.addEventListener("click", ({ clientX, clientY }) => {
   // Her tail hangs over the bud she is about to open: a tap down there is meant for the bud.
   const { top, height: tall } = duck.getBoundingClientRect();
-  const bud = clientY > top + tall * 0.65 &&
+  const bud = current === DAILYPRESENT && clientY > top + tall * 0.65 &&
     document.elementsFromPoint(clientX, clientY).find((element) => buds.includes(element));
   if (bud && !bud.disabled) return openBud(bud);
   if (current !== POND) return goTo(current + 1);
