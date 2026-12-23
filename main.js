@@ -96,6 +96,7 @@ let width = 0;
 let height = 0;
 let visibleHeight = 0; // without what a phone's toolbar covers
 let size = 0; // of the duck
+let ringRadius = 0;
 let textEdge = 0; // on a wide screen: right of this no world has words
 let pondLevel = 0;
 let boxes = {};
@@ -195,7 +196,7 @@ function layout() {
   const returns = !flying && plainWorld !== null;
   root.classList.add("flying");
   for (const world of worlds) {
-    world.element.classList.remove("closed");
+    world.element.classList.remove("closed", "buried");
     world.element.style.cssText = "";
     set(world, "--in", 1);
     set(world, "--out", 0);
@@ -207,6 +208,7 @@ function layout() {
   narrow = width <= 900;
   root.classList.toggle("compact", narrow && visibleHeight <= 700);
   size = narrow ? 72 : clamp(width * 0.085, 88, 128);
+  ringRadius = ring.offsetWidth * 0.455; // where its light is brightest
   stage.style.setProperty("--duck", `${size}px`);
   if (!measureText()) {
     const wasFlying = flying;
@@ -612,11 +614,15 @@ function flyDuck(wish, dt, settled, t) {
 }
 
 /** The world after `from` opens as a circle around the duck; `opening` runs from 0 to 1. */
-function openWorld(from, opening) {
+function openWorld(from, opening, isStill) {
+  // The world before must be painted by the time the reader has scrolled back to its opening. So it
+  // is there while the page moves, and close to that point always.
+  const needsLast = !opening && (!isStill || scrolled - startOf[from] < 0.12);
   const light = opening ? ease(clamp((opening - 0.16) / 0.84)) : 0;
   worlds.forEach((world, i) => {
     const isOpening = i === from + 1 && light > 0;
     world.element.classList.toggle("closed", i > from && !isOpening);
+    world.element.classList.toggle("buried", i < (needsLast ? from - 1 : from));
     world.element.classList.toggle("far", i > from + 1);
     set(world, "--out", i === from ? light.toFixed(3) : 0);
     if (!isOpening) {
@@ -629,7 +635,7 @@ function openWorld(from, opening) {
     const radius = light * farthest;
     world.element.style.clipPath = `circle(${px(radius)} at ${px(x)} ${px(y)})`;
     set(world, "--in", ease(clamp(light * 1.25)).toFixed(3));
-    ring.style.transform = `${moveTo(position)} scale(${(radius / 273).toFixed(3)})`;
+    ring.style.transform = `${moveTo(position)} scale(${(radius / ringRadius).toFixed(3)})`;
   });
   ring.style.opacity = light < 0.06 ? light / 0.06 : clamp((1 - light) * 3);
 }
@@ -678,7 +684,7 @@ function frame(now) {
   flyDuck(settled ? wishes[from](t) : wishBetween(from, opening, t), dt, settled, t);
   // While a world opens, the circle follows the duck even when the page stands still.
   if (stale || !settled || scrolled !== drawn) {
-    openWorld(from, opening);
+    openWorld(from, opening, scrolled === target);
     drawn = scrolled;
     stale = false;
   }

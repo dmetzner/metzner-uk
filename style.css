@@ -670,6 +670,11 @@ html:not(.paused) .play { display: none; }
   isolation: isolate;
 }
 .flying .world.closed { clip-path: circle(0); }
+/* Buried deep under the open one. Not `visibility: hidden`: keyboards and screen readers still get there. */
+.flying .world.buried {
+  opacity: 0;
+  pointer-events: none;
+}
 .flying .still-duck { display: none; }
 /* Two worlds away and further: its pictures lie outside the stage, so they are not loaded yet. */
 .flying .far :is(.backdrop, .figures img, .phone img) { translate: 150vw; }
@@ -964,6 +969,21 @@ html:not(.paused) .play { display: none; }
   }
   .flying .pond { padding-top: 80px; }
   .flying .pond footer { bottom: calc(100vh - 100svh); }
+}
+/* Every layer costs a phone graphics memory. When it runs out, pieces of the open world go missing
+   and the one below flashes through. So the big pictures get no layer and stand still here, and
+   the ring is drawn once and only stretched. */
+@media (max-width: 900px) {
+  .flying .world .backdrop {
+    transform: scale(1.03);
+    will-change: auto;
+  }
+  .flying .ring {
+    width: 200px;
+    height: 200px;
+    margin: -100px 0 0 -100px;
+    will-change: transform;
+  }
 }
 /* main.js sets .compact on low screens. A media query would see a phone's toolbar come and go and
    change the size of the words while the reader scrolls. */
