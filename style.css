@@ -263,6 +263,7 @@ h1, h2 {
 .bouquet button:focus-visible {
   outline: 3px solid #fff;
   outline-offset: -4px;
+  mask: none; /* it would cut the outline off */
 }
 .bud-hint {
   position: absolute;
@@ -572,7 +573,7 @@ footer a {
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
-  animation: nod 1.8s ease-in-out infinite;
+  animation: nod 1.8s ease-in-out 3;
 }
 .next:focus-visible {
   outline: 3px solid #fff;

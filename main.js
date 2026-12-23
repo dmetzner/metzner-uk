@@ -55,8 +55,10 @@ const BUDS = [
 ];
 
 function openBud(bud) {
+  const hadFocus = bud === document.activeElement;
   bud.classList.add("open");
-  bud.tabIndex = -1;
+  bud.disabled = true;
+  if (hadFocus) one(".bouquet button:enabled")?.focus({ preventScroll: true });
 }
 
 const buds = BUDS.map(([x, y], i) => {
@@ -128,10 +130,18 @@ function measureText() {
 }
 
 function stayPlain() {
+  const leftAt = flying ? current : -1;
   flying = false;
-  root.classList.remove("flying");
+  stop();
+  clearTimeout(restTimer);
+  root.classList.remove("flying", "resting");
   main.style.height = "";
-  for (const { element } of worlds) element.style.cssText = "";
+  for (const world of worlds) {
+    world.element.style.cssText = "";
+    set(world, "--in", 1);
+    set(world, "--out", 0);
+  }
+  if (leftAt > 0) worlds[leftAt].element.scrollIntoView({ behavior: "instant" });
   updateHint();
 }
 
@@ -139,6 +149,9 @@ function layout() {
   if (reducedMotion.matches) return stayPlain();
   const plainScroll = scrollY;
   const progress = flying ? scrollY / height : 0;
+  const isReached = ({ element }) => element.getBoundingClientRect().top <= innerHeight / 2;
+  const plainWorld = worlds.filter(isReached).length - 1;
+  const returns = !flying && position !== null;
   root.classList.add("flying");
   for (const world of worlds) {
     world.element.classList.remove("closed");
@@ -188,7 +201,9 @@ function layout() {
   one(".ripples").style.transform = moveTo({ x: width / 2, y: pondLevel + size * 0.36 });
 
   main.style.height = `${(LENGTH + 1) * height}px`;
-  if (Math.abs(scrollY / height - progress) > 0.01) {
+  if (returns) {
+    scrollTo({ top: restingPlace(Math.max(plainWorld, 0)), behavior: "instant" });
+  } else if (Math.abs(scrollY / height - progress) > 0.01) {
     scrollTo({ top: progress * height, behavior: "instant" });
   }
   position ??= firstPlace();
@@ -587,7 +602,7 @@ function frame(now) {
 
   const target = clamp(scrollY / height, 0, LENGTH);
   scrolled = Math.abs(target - scrolled) < 0.0004 ? target : mix(scrolled, target, 1 - Math.exp(-dt / 0.09));
-  const from = startOf.findLastIndex((start) => scrolled >= start);
+  const from = startOf.filter((start) => scrolled >= start).length - 1;
   const opening = from < POND ? clamp((scrolled - startOf[from] - STAY[from]) / OPENING) : 0;
   const settled = opening === 0;
   const nearest = opening > 0.5 ? from + 1 : from;
@@ -643,7 +658,12 @@ addEventListener("pointermove", (event) => {
 root.addEventListener("pointerleave", () => { pointer = null; });
 document.addEventListener("visibilitychange", () => (document.hidden ? stop() : wake()));
 
-duck.addEventListener("click", () => {
+duck.addEventListener("click", ({ clientX, clientY }) => {
+  // Her tail hangs over the bud she is about to open: a tap down there is meant for the bud.
+  const { top, height: tall } = duck.getBoundingClientRect();
+  const bud = clientY > top + tall * 0.65 &&
+    document.elementsFromPoint(clientX, clientY).find((element) => buds.includes(element));
+  if (bud && !bud.disabled) return openBud(bud);
   if (current !== POND) return goTo(current + 1);
   duck.classList.remove("asleep");
   say("Again? Follow me!", 2600);
