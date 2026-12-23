@@ -256,7 +256,11 @@ function goTo(world) {
   else worlds[world].element.scrollIntoView();
 }
 
-next.addEventListener("click", () => goTo(DAILYPRESENT));
+next.addEventListener("click", () => {
+  // The arrow is about to disappear, so the keyboard goes ahead to the next heading.
+  one("h2", worlds[DAILYPRESENT].element).focus({ preventScroll: true });
+  goTo(DAILYPRESENT);
+});
 
 // ── what the duck says ──
 
