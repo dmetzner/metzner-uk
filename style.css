@@ -49,12 +49,12 @@ html { scroll-behavior: smooth; }
 body {
   background: #0b1224;
   color: #f6ecd6;
-  font: 17px/1.55 "Hanken Grotesk", system-ui, sans-serif;
+  font: 1.0625rem/1.55 "Hanken Grotesk", system-ui, sans-serif;
   overflow-x: clip;
 }
 a { color: inherit; }
 a:focus-visible {
-  outline: 3px solid currentColor;
+  outline: 3px solid var(--focus);
   outline-offset: 4px;
   border-radius: 6px;
 }
@@ -66,9 +66,18 @@ h1, h2 {
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 /* ── what every world shares ── */
 .world {
+  --focus: #f6ecd6;
   position: relative;
   display: grid;
   align-items: center;
@@ -93,9 +102,10 @@ h1, h2 {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: fit-content;
   margin-bottom: 22px;
-  font-weight: 700;
-  font-size: 1.15rem;
+  font: 700 1.15rem/1.55 "Hanken Grotesk", system-ui, sans-serif;
+  letter-spacing: normal;
 }
 .name img {
   width: 46px;
@@ -324,6 +334,7 @@ h1, h2 {
 }
 /* A card the duck plays: the same half twice, the lower one turned, as on a real double-ended card. */
 .card {
+  display: none;
   position: absolute;
   z-index: 5;
   top: 0;
@@ -337,6 +348,7 @@ h1, h2 {
   visibility: hidden;
 }
 .card.played { visibility: visible; }
+.flying .world:not(.far) .card { display: block; }
 .card span {
   position: absolute;
   inset: 4% 6% 50%;
@@ -410,6 +422,7 @@ h1, h2 {
 
 /* ── Verso ── */
 .verso {
+  --focus: #241c33;
   --button: #5f35b0;
   --button-text: #fff;
   background: #f5f4ef;
@@ -550,6 +563,32 @@ footer a {
 .speech,
 .ring { display: none; }
 
+.pause {
+  position: fixed;
+  z-index: 22;
+  top: 6px;
+  right: 6px;
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: #0e1a30b3 content-box;
+  color: #ffe9bd;
+  cursor: pointer;
+}
+.pause svg {
+  display: block;
+  padding: 3px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.paused .bars,
+html:not(.paused) .play { display: none; }
+
 .next {
   position: fixed;
   z-index: 18;
@@ -578,9 +617,11 @@ footer a {
   stroke-linejoin: round;
   animation: nod 1.8s ease-in-out 3;
 }
-.next:focus-visible {
+.next:focus-visible,
+.pause:focus-visible {
   outline: 3px solid #fff;
-  outline-offset: 3px;
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px #0b1224;
 }
 
 /* main.js puts .flying on <html>: one sticky stage on which the worlds lie on top of each other,
@@ -602,6 +643,8 @@ footer a {
 }
 .flying .world.closed { clip-path: circle(0); }
 .flying .still-duck { display: none; }
+/* Two worlds away and further: its pictures lie outside the stage, so they are not loaded yet. */
+.flying .far :is(.backdrop, .figures img, .phone img) { translate: 150vw; }
 .flying :is(.backdrop, .covers, .bouquet, .figures img, .shelf i, .phone, .beam) {
   will-change: transform;
 }
@@ -760,7 +803,10 @@ footer a {
     padding: 84px 20px 0;
     align-items: start;
   }
-  h1, h2 { font-size: clamp(2.35rem, 11vw, 3.4rem); }
+  h1, h2 {
+    font-size: clamp(2.35rem, 11vw, 3.4rem);
+    overflow-wrap: anywhere;
+  }
   .name { margin-bottom: 16px; }
   .lead { margin: 14px 0 20px; }
   .note { margin-top: 14px; }
@@ -864,6 +910,7 @@ footer a {
     bottom: calc(100vh - 100svh + 8px);
     left: 50%;
     width: max-content;
+    max-width: calc(100vw - 24px);
     margin: 0;
     padding: 3px 12px;
     font-size: 0.95rem;
@@ -913,4 +960,19 @@ footer a {
     transition: none !important;
   }
   html { scroll-behavior: auto; }
+}
+.paused { scroll-behavior: auto; }
+.paused .next svg { animation: none; }
+
+@media (prefers-contrast: more) {
+  .note { opacity: 1; }
+  .pause,
+  .next { background-color: #0e1a30; }
+}
+@media (forced-colors: active) {
+  .actions a:first-child,
+  .pond .actions a,
+  .bud-hint,
+  .speech,
+  .next { border: 2px solid; }
 }

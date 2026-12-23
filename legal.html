@@ -43,6 +43,8 @@
         --violet: #b06bff;
       }
       * { box-sizing: border-box; margin: 0; padding: 0; }
+      main { overflow-wrap: break-word; }
+      h1, h2, h3 { hyphens: auto; }
       body {
         background: var(--bg);
         color: var(--text);
@@ -117,6 +119,11 @@
         color: var(--faint);
       }
 
+      footer a {
+        display: inline-block;
+        padding: 0.3rem 0;
+      }
+
       @media (max-width: 520px) {
         body { padding: 2.5rem 1.1rem 4rem; font-size: 0.86rem; }
         h2 { margin-top: 2.4rem; }
@@ -131,8 +138,8 @@
       <p class="meta">Stand: 23. Dezember 2026</p>
 
       <p class="binding">
-        Die deutsche Fassung ist die rechtlich verbindliche. Below the German text you will find an
-        English translation, provided as a courtesy.
+        Die deutsche Fassung ist die rechtlich verbindliche. <span lang="en">Below the German text you will
+        find an English translation, provided as a courtesy.</span>
       </p>
 
       <h2>Impressum</h2>

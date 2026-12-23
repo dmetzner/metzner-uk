@@ -1,7 +1,7 @@
 // The page is a plain scroll page that reads fine without this file. This file turns it into a
 // flight: the worlds lie on top of each other on one sticky stage, and as you scroll a duck flies
-// ahead and opens the next one as a circle of light around herself. With reduced motion, or on a
-// screen too small for it, the plain page stays.
+// ahead and opens the next one as a circle of light around herself. With reduced motion or
+// forced colours, on a screen too small for it, or once it is paused, the plain page stays.
 
 const one = (selector, scope = document) => scope.querySelector(selector);
 const all = (selector, scope = document) => [...scope.querySelectorAll(selector)];
@@ -20,9 +20,13 @@ const speech = one(".speech");
 const ring = one(".ring");
 const beam = one(".beam");
 const next = one(".next");
+const pause = one(".pause");
+const bouquet = one(".bouquet");
+const budHint = one(".bud-hint");
 const covers = all(".covers img");
 const cards = all(".card");
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+// Forced colours take the worlds their backgrounds, and stacked worlds would show through.
+const staysPlain = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
 const hasMouse = matchMedia("(hover: hover) and (pointer: fine)");
 
 const [RIDDLEWISP, DAILYPRESENT, MULATSCHAK, VERSO, POND] = [0, 1, 2, 3, 4];
@@ -42,6 +46,7 @@ const LENGTH = startOf[POND] + STAY[POND];
 
 const HINT_AFTER_MS = 3500;
 const REST_AFTER_MS = 20_000;
+const SMALLEST_TARGET = 24; // px; the duck opens smaller buds alone
 
 // ── the bouquet: a bud opens when it is tapped, in both versions of the page ──
 
@@ -53,6 +58,11 @@ const BUDS = [
   [17, 56.97], [38.24, 57.35], [59.67, 56.97],
   [27.62, 74.23], [50.76, 74.61],
 ];
+
+function letTapBuds(canTap) {
+  bouquet.inert = !canTap;
+  budHint.hidden = !canTap;
+}
 
 function openBud(bud) {
   const hadFocus = bud === document.activeElement;
@@ -72,13 +82,15 @@ const buds = BUDS.map(([x, y], i) => {
   bud.addEventListener("click", () => openBud(bud));
   return bud;
 });
-one(".bouquet").append(...buds);
-one(".bud-hint").hidden = false;
+bouquet.append(...buds);
+bouquet.setAttribute("role", "group");
+bouquet.setAttribute("aria-label", "A calendar as a bouquet: tap a bud and it blooms");
 openBud(buds[4]);
 
 // ── measuring ──
 
 let flying = false;
+let paused = history.state?.paused === true;
 let narrow = false;
 let width = 0;
 let height = 0;
@@ -129,9 +141,11 @@ function measureText() {
   return fits;
 }
 
-// The world the reader is in on the plain page. Noted while they scroll: once the window has
-// changed its size, the browser has already moved the page.
+// The world the reader is in on the plain page. Noted while they scroll: once the window
+// or the text has changed its size, the browser has already moved the page.
 let plainWorld = null;
+let laidOutTextHeight = 0;
+const textHeight = () => all(".world .text").reduce((sum, text) => sum + text.offsetHeight, 0);
 
 function notePlainWorld() {
   const isReached = ({ element }) => element.getBoundingClientRect().top <= innerHeight / 2;
@@ -147,12 +161,14 @@ function noteProgress() {
 
 addEventListener("scroll", () => {
   noteProgress();
-  if (!flying && plainWorld !== null && innerWidth === laidOutWidth) notePlainWorld();
+  if (flying || plainWorld === null || innerWidth !== laidOutWidth) return;
+  if (textHeight() === laidOutTextHeight) notePlainWorld();
 }, { passive: true });
 
 function stayPlain() {
   const leftAt = flying ? current : -1;
   flying = false;
+  letTapBuds(true);
   stop();
   clearTimeout(restTimer);
   root.classList.remove("flying", "resting");
@@ -165,11 +181,13 @@ function stayPlain() {
   if (leftAt >= 0) plainWorld = leftAt;
   else if (plainWorld === null) notePlainWorld();
   if (leftAt >= 0) worlds[leftAt].element.scrollIntoView({ behavior: "instant" });
+  laidOutTextHeight = textHeight();
   updateHint();
+  showPause();
 }
 
 function layout() {
-  if (reducedMotion.matches) return stayPlain();
+  if (staysPlain.matches || paused) return stayPlain();
   const plainScroll = scrollY;
   noteProgress();
   const returns = !flying && plainWorld !== null;
@@ -208,11 +226,12 @@ function layout() {
   boxes = {
     covers: boxOf(one(".covers")),
     cover: covers.map(boxOf),
-    bouquet: boxOf(one(".bouquet")),
+    bouquet: boxOf(bouquet),
     bud: buds.map(boxOf),
     figures: boxOf(one(".figures")),
     phone: boxOf(one(".phone")),
   };
+  letTapBuds(boxes.bud[0].height >= SMALLEST_TARGET);
   for (const world of worlds) {
     world.text = all(".text > *, .bud-hint, footer", world.element).map(boxOf);
   }
@@ -230,6 +249,7 @@ function layout() {
   position ??= firstPlace();
   stale = true;
   updateHint();
+  showPause();
   wake();
 }
 
@@ -580,6 +600,7 @@ function openWorld(from, opening) {
   worlds.forEach((world, i) => {
     const isOpening = i === from + 1 && light > 0;
     world.element.classList.toggle("closed", i > from && !isOpening);
+    world.element.classList.toggle("far", i > from + 1);
     set(world, "--out", i === from ? light.toFixed(3) : 0);
     if (!isOpening) {
       world.element.style.clipPath = "";
@@ -704,12 +725,9 @@ stage.addEventListener("focusin", ({ target }) => {
   if (world >= 0 && world !== current) scrollTo({ top: restingPlace(world), behavior: "instant" });
 });
 
-reducedMotion.addEventListener("change", layout);
+staysPlain.addEventListener("change", layout);
 let laidOutWidth = innerWidth;
-addEventListener("resize", () => {
-  // A phone's toolbar changes the window's height all the time; only a real change counts.
-  const sameHeight = flying ? stage.clientHeight === height : !hasMouse.matches;
-  if (innerWidth === laidOutWidth && sameHeight) return;
+function layoutAgain() {
   laidOutWidth = innerWidth;
   const world = flying ? null : plainWorld;
   layout();
@@ -718,6 +736,39 @@ addEventListener("resize", () => {
   notePlainWorld();
   if (plainWorld !== world) worlds[world].element.scrollIntoView({ behavior: "instant" });
   plainWorld = world;
+}
+addEventListener("resize", () => {
+  // A phone's toolbar changes the window's height all the time; only a real change counts.
+  const sameHeight = flying ? stage.clientHeight === height : !hasMouse.matches;
+  if (innerWidth !== laidOutWidth || !sameHeight) layoutAgain();
 });
+
+// ── the pause button: the plain page, for whoever wants it to hold still ──
+
+function showPause() {
+  root.classList.toggle("paused", paused);
+  pause.setAttribute("aria-label", paused ? "Play the animation" : "Pause the animation");
+  const hadFocus = pause === document.activeElement;
+  pause.hidden = staysPlain.matches || !(flying || paused);
+  if (!hadFocus || !pause.hidden) return;
+  const heading = one("h2", worlds[plainWorld].element);
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
+// The choice belongs to the tab's history entry: it survives a reload, but not a new visit.
+const keepPaused = () => history.replaceState({ ...history.state, paused }, "");
+addEventListener("hashchange", keepPaused);
+
+pause.addEventListener("click", () => {
+  paused = !paused;
+  keepPaused();
+  layout();
+});
+
 layout();
 document.fonts.ready.then(layout);
+
+// Larger text or wider spacing, set while the page is open, moves the words without a resize.
+const textSizes = new ResizeObserver(layoutAgain);
+for (const text of all(".world .text")) textSizes.observe(text);

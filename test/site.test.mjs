@@ -126,6 +126,18 @@ test("exactly one h1 — the hub is a single page", () => {
   assert.equal((html.match(/<h1[\s>]/g) ?? []).length, 1);
 });
 
+test("every product is a heading that starts with its name", () => {
+  const headings = [...html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)]
+    .map((m) => m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+  for (const name of ["Riddlewisp", "DailyPresent", "Mulatschak", "Verso"]) {
+    assert.ok(headings.some((heading) => heading.startsWith(`${name} `)), `no heading for ${name}`);
+  }
+});
+
+test("the page has a button that pauses the motion", () => {
+  assert.match(html, /<button class="pause" type="button" hidden>/, "main.js shows it once there is motion");
+});
+
 test("preloaded fonts are actually used by a @font-face", () => {
   // A preload for a font nothing references costs a request and warns in the console.
   const preloads = [...html.matchAll(/<link rel="preload" href="([^"]+)" as="font"/g)].map(
