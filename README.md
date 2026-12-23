@@ -62,8 +62,11 @@ DNS for the apex: A records to GitHub Pages
   After 20 seconds without a touch everything stands still, and the pause button switches to
   the plain page at once. That choice sits in `history.state`, because `legal.html` promises no
   local storage.
-- **Pictures of far worlds load late.** `.far` marks worlds two or more ahead and moves their lazy
-  pictures off the stage; `blocking="render"` on `main.js` keeps the plain page from loading them first.
+- **Pictures of far worlds load late.** `.far` marks worlds two or more ahead and keeps their lazy
+  pictures off the stage; `blocking="render"` on `main.js` keeps the plain page from loading them
+  first. After the `load` event the flight fetches the rest, so no picture pops up while scrolling.
+- **A phone's toolbar must not change the layout.** Low screens get `.compact` from `main.js`,
+  measured in `svh`; a `max-height` query would switch the sizes while the reader scrolls.
 - **Cookieless analytics** via GoatCounter, shared `metzner` dashboard with the
   other sites.
 - The page links six sites: `riddlewisp.` (riddle stories), `dailypresent.` (calendars),

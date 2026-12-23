@@ -172,7 +172,7 @@ function stayPlain() {
   letTapBuds(true);
   stop();
   clearTimeout(restTimer);
-  root.classList.remove("flying", "resting");
+  root.classList.remove("flying", "resting", "compact");
   for (const animation of stage.getAnimations({ subtree: true })) animation.cancel();
   main.style.height = "";
   for (const world of worlds) {
@@ -205,6 +205,7 @@ function layout() {
   height = stage.clientHeight;
   visibleHeight = measureVisibleHeight();
   narrow = width <= 900;
+  root.classList.toggle("compact", narrow && visibleHeight <= 700);
   size = narrow ? 72 : clamp(width * 0.085, 88, 128);
   stage.style.setProperty("--duck", `${size}px`);
   if (!measureText()) {
@@ -255,8 +256,19 @@ function layout() {
   stale = true;
   updateHint();
   showPause();
+  loadPictures();
   wake();
 }
+
+/** Once the first world is there, the flight loads the other pictures too, so none pops up late. */
+function loadPictures() {
+  if (!flying || document.readyState !== "complete") return;
+  for (const picture of all("img[loading=lazy]")) {
+    picture.loading = "eager";
+    picture.decode().catch(() => {}); // a missing picture is no reason to stop
+  }
+}
+addEventListener("load", loadPictures);
 
 /** Writes only what changed, and only to the parts that move. */
 function set(world, property, value) {

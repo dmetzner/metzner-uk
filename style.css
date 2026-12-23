@@ -965,21 +965,23 @@ html:not(.paused) .play { display: none; }
   .flying .pond { padding-top: 80px; }
   .flying .pond footer { bottom: calc(100vh - 100svh); }
 }
-@media (max-width: 900px) and (max-height: 700px) {
-  .flying .world { padding-top: 56px; }
-  .flying :is(h1, h2) { font-size: 2.15rem; }
-  .flying .name { margin-bottom: 10px; }
-  .flying .name img {
+/* main.js sets .compact on low screens. A media query would see a phone's toolbar come and go and
+   change the size of the words while the reader scrolls. */
+@media (max-width: 900px) {
+  .compact .world { padding-top: 56px; }
+  .compact :is(h1, h2) { font-size: 2.15rem; }
+  .compact .name { margin-bottom: 10px; }
+  .compact .name img {
     width: 36px;
     height: 36px;
   }
-  .flying .lead {
+  .compact .lead {
     margin: 10px 0 14px;
     font-size: 1.05rem;
     line-height: 1.42;
   }
-  .flying .note { margin-top: 10px; }
-  .flying .actions a:first-child { padding: 11px 20px; }
+  .compact .note { margin-top: 10px; }
+  .compact .actions a:first-child { padding: 11px 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

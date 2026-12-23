@@ -134,6 +134,13 @@ test("every product is a heading that starts with its name", () => {
   }
 });
 
+test("no style depends on the window's height, which a phone's toolbar changes while scrolling", () => {
+  const queries = [...css.matchAll(/@media ([^{]+)\{/g)].map((m) => m[1]);
+  assert.ok(queries.length > 0, "sanity: the stylesheet has media queries");
+  for (const query of queries) assert.doesNotMatch(query, /height/, `@media ${query.trim()}`);
+  assert.match(read("main.js"), /height: 100svh/, "main.js measures the height that stays the same");
+});
+
 test("the page has a button that pauses the motion", () => {
   assert.match(html, /<button class="pause" type="button" hidden>/, "main.js shows it once there is motion");
 });
