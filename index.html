@@ -1,23 +1,25 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#070708" />
+    <meta name="theme-color" content="#160c06" />
     <!-- dark-only site: tell the UA, so scrollbars and form controls render dark too -->
     <meta name="color-scheme" content="dark" />
 
-    <link rel="preload" href="/fonts/syne-800-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/main.js"></script>
 
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23070708'/%3E%3Ctext x='50' y='72' font-family='monospace' font-size='62' font-weight='700' text-anchor='middle' fill='%232ee6e6'%3Em%3C/text%3E%3C/svg%3E" />
 
     <title>metzner.uk — Daniel Metzner</title>
-    <meta name="description" content="Daniel Metzner's hub — links to his portfolio, his TIL blog and the things he builds: Verso, DailyPresent, Call It, Mulatschak, Tempo, Overhead." />
+    <meta name="description" content="Daniel Metzner's hub — Riddlewisp, DailyPresent, Mulatschak and Verso, his portfolio and the things he learned." />
     <link rel="canonical" href="https://metzner.uk/" />
     <meta property="og:site_name" content="metzner.uk" />
     <meta property="og:title" content="metzner.uk — Daniel Metzner" />
-    <meta property="og:description" content="Daniel Metzner's hub — portfolio, TIL blog, and the things he builds." />
+    <meta property="og:description" content="Daniel Metzner's hub — the things he builds, his portfolio and his notes." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://metzner.uk/" />
     <meta property="og:image" content="https://metzner.uk/og.png" />
@@ -25,7 +27,7 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="metzner.uk — Daniel Metzner" />
-    <meta name="twitter:description" content="Daniel Metzner's hub — portfolio, TIL blog, and the things he builds." />
+    <meta name="twitter:description" content="Daniel Metzner's hub — the things he builds, his portfolio and his notes." />
     <meta name="twitter:image" content="https://metzner.uk/og.png" />
 
     <!-- A sitemap may only list URLs on this host, so it cannot advertise the subdomains. This is
@@ -40,478 +42,204 @@
         "sameAs": [
           "https://daniel.metzner.uk",
           "https://til.metzner.uk",
-          "https://verso.metzner.uk",
+          "https://riddlewisp.metzner.uk",
           "https://dailypresent.metzner.uk",
-          "https://callit.metzner.uk",
           "https://mulatschak.metzner.uk",
-          "https://tempo.metzner.uk",
-          "https://overhead.metzner.uk"
+          "https://verso.metzner.uk"
         ]
       }
     </script>
-
-    <style>
-      @font-face {
-        font-family: "Syne";
-        src: url("/fonts/syne-800-latin.woff2") format("woff2");
-        font-weight: 800;
-        font-display: swap;
-      }
-      @font-face {
-        font-family: "JetBrains Mono";
-        src: url("/fonts/jetbrains-mono-400-latin.woff2") format("woff2");
-        font-weight: 400;
-        font-display: swap;
-      }
-
-      :root {
-        --bg: #070708;
-        --text: #e7e7ea;
-        --faint: #84848f;
-        --cyan: #2ee6e6;
-        --violet: #b06bff;
-      }
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      html, body { min-height: 100%; }
-      body {
-        background: var(--bg);
-        color: var(--text);
-        font-family: "JetBrains Mono", monospace;
-        /* The page is a column that flows now: on a short phone the link grid may need to
-           scroll, and a hidden overflow would simply amputate it. */
-        overflow-x: hidden;
-        position: relative;
-      }
-
-      canvas#field {
-        position: fixed;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        display: block;
-        z-index: 0;
-      }
-
-      /* vignette so edges fall to black and center stays legible */
-      .vignette {
-        position: fixed;
-        inset: 0;
-        z-index: 1;
-        pointer-events: none;
-        background: radial-gradient(ellipse 60% 55% at 50% 50%, transparent 30%, var(--bg) 92%);
-      }
-
-      .stage {
-        position: relative;
-        z-index: 2;
-        min-height: 100vh;
-        min-height: 100dvh;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        gap: clamp(1.4rem, 4vh, 2.6rem);
-        text-align: center;
-        padding: 2.5rem 1.25rem;
-        pointer-events: none;
-      }
-
-      .code {
-        font-size: 0.82rem;
-        letter-spacing: 0.42em;
-        text-indent: 0.42em;
-        color: var(--cyan);
-        margin-bottom: 1.1rem;
-        opacity: 0.85;
-      }
-
-      h1 {
-        font-family: "Syne", sans-serif;
-        font-weight: 800;
-        font-size: clamp(1.8rem, 10vw, 7rem);
-        line-height: 0.92;
-        max-width: 100%;
-        overflow-wrap: anywhere;
-        letter-spacing: -0.02em;
-        position: relative;
-      }
-      h1 .uk {
-        background: linear-gradient(115deg, var(--cyan), var(--violet));
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-      }
-      .sub {
-        margin-top: 1.4rem;
-        font-size: clamp(0.78rem, 2.4vw, 0.92rem);
-        color: var(--faint);
-        letter-spacing: 0.02em;
-        max-width: 32ch;
-        margin-left: auto;
-        margin-right: auto;
-        text-wrap: balance;
-      }
-
-      .wayfinder {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-      }
-      .hint {
-        font-size: 0.68rem;
-        letter-spacing: 0.24em;
-        text-indent: 0.24em;
-        text-transform: uppercase;
-        color: var(--faint);
-      }
-      .links {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 1.3rem 2.1rem;
-        /* eight destinations: this width breaks them 4 + 4, which reads as a deliberate block
-           rather than the ragged 3 + 2 + 2 + 1 a narrower row produces */
-        max-width: 50rem;
-        margin-inline: auto;
-        pointer-events: auto;
-      }
-      .links a {
-        min-width: 8.5rem;
-        text-decoration: none;
-        color: var(--faint);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 0.2rem;
-        transition: color 0.18s ease;
-      }
-      .links a .what {
-        font-size: 0.84rem;
-        letter-spacing: 0.02em;
-        color: var(--text);
-      }
-      .links a .where {
-        font-size: 0.7rem;
-        letter-spacing: 0.06em;
-        color: var(--faint);
-      }
-      .links a:hover .what,
-      .links a:focus-visible .what { color: var(--cyan); }
-      .links a:hover .where,
-      .links a:focus-visible .where { color: var(--text); }
-
-      /* Austrian § 5 ECG / § 25 MedienG — its own line under the wayfinder, not one of the
-         destinations. */
-      .legal {
-        pointer-events: auto;
-        color: var(--faint);
-        font-size: 0.72rem;
-        letter-spacing: 0.05em;
-      }
-      .legal a { color: var(--faint); text-decoration: none; white-space: nowrap; transition: color 0.18s ease; }
-      .legal a:hover,
-      .legal a:focus-visible { color: var(--text); }
-
-      /* rubber ducks waddling along the floor. The floor is a real element in the column, so
-         the ducks can never land on top of the links the way a fixed layer did. */
-      .floor {
-        position: relative;
-        /* full-bleed, so the ducks still get the whole screen the way the fixed layer gave them:
-           the rows stop at the stage's side padding, this one reaches back out through it */
-        margin-inline: -1.25rem;
-        height: 46px;
-      }
-      #ducks {
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        overflow: hidden;
-      }
-      .duck {
-        position: absolute;
-        /* left:0 is load-bearing: without it the duck falls back to its static position, which the
-           stage's inherited text-align:center puts mid-screen — and translateX then adds to that,
-           pushing both ducks to the right and one clean off the page */
-        left: 0;
-        bottom: 1px;
-        width: 46px;
-        height: 40px;
-        will-change: transform;
-        filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5));
-      }
-      .leg { transform-box: fill-box; transform-origin: top center; }
-      /* the line the ducks walk on */
-      .ground {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        height: 1px;
-        pointer-events: none;
-        background: linear-gradient(
-          90deg,
-          transparent,
-          rgba(46, 230, 230, 0.18) 28%,
-          rgba(176, 107, 255, 0.18) 72%,
-          transparent
-        );
-      }
-
-      @media (max-width: 480px) {
-        .stage { padding: 2rem 1rem; gap: 1.4rem; }
-        .floor { margin-inline: -1rem; }
-        .code { font-size: 0.72rem; letter-spacing: 0.3em; text-indent: 0.3em; }
-        h1 { letter-spacing: -0.03em; }
-        .sub { margin-top: 1rem; }
-        .hint { font-size: 0.62rem; letter-spacing: 0.18em; text-indent: 0.18em; }
-        /* two per row on a phone, and the labels stop competing with the domains */
-        .links { gap: 1.1rem 1.4rem; }
-        .links a { min-width: 0; width: calc(50% - 0.7rem); }
-        .links a .what { font-size: 0.78rem; }
-        .links a .where { font-size: 0.63rem; letter-spacing: 0.03em; }
-      }
-
-      /* Below this, half a row is narrower than `mulatschak.metzner.uk` — which has no break
-         opportunity of its own — so the tiles go single file rather than break mid-hostname. */
-      @media (max-width: 359px) {
-        .links a { width: 100%; }
-      }
-
-    </style>
   </head>
   <body>
-    <canvas id="field" aria-hidden="true"></canvas>
-    <div class="vignette"></div>
+    <main id="top">
+      <div class="stage">
+        <section class="world riddlewisp">
+          <picture>
+            <source srcset="/img/library.avif" type="image/avif" />
+            <img class="backdrop" src="/img/library.webp" alt="" width="1536" height="1024" />
+          </picture>
+          <picture>
+            <source srcset="/img/duck.avif" type="image/avif" />
+            <img class="still-duck" src="/img/duck.webp" alt="" width="384" height="384" />
+          </picture>
+          <div class="text">
+            <div class="name">
+              <picture>
+                <source srcset="/img/icon-riddlewisp.avif" type="image/avif" />
+                <img src="/img/icon-riddlewisp.webp" alt="" width="160" height="160" />
+              </picture>
+              Riddlewisp
+            </div>
+            <h1>Come along, once around the world</h1>
+            <p class="lead">Painted riddle stories set in real places. A wisp shows you the way.</p>
+            <div class="actions">
+            <a href="https://riddlewisp.metzner.uk/en/">See the journey</a>
+            </div>
+            <p class="note">The first story, The Torn Atlas, is free in your browser.</p>
+          </div>
+          <div class="covers">
+            <picture>
+              <source srcset="/img/cover-coast.avif" type="image/avif" />
+              <img src="/img/cover-coast.webp" alt="A seal woman reading a letter on a stormy coast" width="640" height="960" />
+            </picture>
+            <picture>
+              <source srcset="/img/cover-herbarium.avif" type="image/avif" />
+              <img src="/img/cover-herbarium.webp" alt="A tiny herbalist reading by lamplight" width="560" height="840" />
+            </picture>
+            <picture>
+              <source srcset="/img/cover-star-train.avif" type="image/avif" />
+              <img src="/img/cover-star-train.webp" alt="A night train on a snowy viaduct" width="560" height="840" />
+            </picture>
+          </div>
+        </section>
 
-    <main class="stage">
-      <div class="hero">
-        <div class="code">HTTP 501</div>
-        <h1 id="mark">metzner<span class="uk">.uk</span></h1>
-        <p class="sub">Nothing here yet — only still water, and the ducks who arrived too early.</p>
+        <section class="world dailypresent">
+          <div class="text">
+            <div class="name">
+              <picture>
+                <source srcset="/img/icon-dailypresent.avif" type="image/avif" />
+                <img src="/img/icon-dailypresent.webp" alt="" width="160" height="160" />
+              </picture>
+              DailyPresent
+            </div>
+            <h2>A little present, every day.</h2>
+            <p class="lead">Write someone a calendar and send it as a link. For Valentine’s, a birthday, a wedding, or 24 days in December.</p>
+            <div class="actions">
+            <a href="https://dailypresent.metzner.uk/en">Make a calendar</a>
+            <a href="https://play.google.com/store/apps/details?id=uk.metzner.dailypresent">Google Play</a>
+            </div>
+            <p class="note">Free, no ads, no account.</p>
+          </div>
+          <div class="bouquet" role="group" aria-label="A calendar as a bouquet: tap a bud and it blooms"></div>
+          <p class="bud-hint" hidden>Tap a bud. That’s how a day opens.</p>
+        </section>
+
+        <section class="world mulatschak">
+          <div class="text">
+            <div class="name">
+              <picture>
+                <source srcset="/img/icon-mulatschak.avif" type="image/avif" />
+                <img src="/img/icon-mulatschak.webp" alt="" width="160" height="160" />
+              </picture>
+              Mulatschak
+            </div>
+            <h2>The card game from Austria</h2>
+            <p class="lead">Start with 15 points, be the first to reach zero. Play alone, online or around one table.</p>
+            <div class="actions">
+            <a href="https://mulatschak.metzner.uk/">Play now</a>
+            <a href="https://play.google.com/store/apps/details?id=at.heroiceraser.mulatschak">Google Play</a>
+            </div>
+            <p class="note">Free, no account, works offline.</p>
+          </div>
+          <div class="figures">
+            <picture>
+              <source srcset="/img/card-hearts-deuce.avif" type="image/avif" />
+              <img src="/img/card-hearts-deuce.webp" alt="" width="560" height="560" />
+            </picture>
+            <picture>
+              <source srcset="/img/card-acorns-king.avif" type="image/avif" />
+              <img src="/img/card-acorns-king.webp" alt="King of acorns from the double-German pack" width="560" height="560" />
+            </picture>
+            <picture>
+              <source srcset="/img/card-leaves-ober.avif" type="image/avif" />
+              <img src="/img/card-leaves-ober.webp" alt="" width="560" height="560" />
+            </picture>
+          </div>
+          <div class="card acorns" aria-hidden="true"><span></span><span></span></div>
+          <div class="card leaves" aria-hidden="true"><span></span><span></span></div>
+          <div class="card bells" aria-hidden="true"><span></span><span></span></div>
+          <div class="card hearts" aria-hidden="true"><span></span><span></span></div>
+        </section>
+
+        <section class="world verso">
+          <div class="text">
+            <div class="name">
+              <picture>
+                <source srcset="/img/icon-verso.avif" type="image/avif" />
+                <img src="/img/icon-verso.webp" alt="" width="160" height="160" />
+              </picture>
+              Verso
+            </div>
+            <h2>Never buy a book twice.</h2>
+            <p class="lead">Scan the barcode before you reach the till. Verso tells you if it’s already on your shelf.</p>
+            <div class="actions">
+            <a href="https://verso.metzner.uk/en">Try the demo</a>
+            <a href="https://play.google.com/store/apps/details?id=uk.metzner.verso">Google Play</a>
+            </div>
+            <p class="note">Free on your device, no account needed.</p>
+          </div>
+          <div class="shelf" aria-hidden="true">
+            <i style="--fall: 1.16; --color: #a63d33; --height: 78%"></i>
+            <i style="--fall: 1.72; --color: #1d7580; --height: 90%"></i>
+            <i style="--fall: 0.88; --color: #2c7a48; --height: 84%"></i>
+            <i style="--fall: 1.44; --color: #33509b; --height: 96%"></i>
+            <i style="--fall: 0.60; --color: #b0602c; --height: 88%"></i>
+            <i style="--fall: 1.16; --color: #4b5057; --height: 70%"></i>
+            <i style="--fall: 1.72; --color: #7f2d86; --height: 92%"></i>
+            <i style="--fall: 0.88; --color: #c08f26; --height: 98%"></i>
+            <i style="--fall: 1.44; --color: #a63d33; --height: 82%"></i>
+            <i style="--fall: 0.60; --color: #1d7580; --height: 74%"></i>
+            <i style="--fall: 1.16; --color: #33509b; --height: 90%"></i>
+            <i style="--fall: 1.72; --color: #2c7a48; --height: 80%"></i>
+          </div>
+          <div class="phone">
+            <i class="beam" aria-hidden="true"></i>
+            <picture>
+              <source srcset="/img/verso-scan.avif" type="image/avif" />
+              <img src="/img/verso-scan.webp" alt="Verso after a scan: you already own it" width="560" height="977" />
+            </picture>
+          </div>
+        </section>
+
+        <section class="world pond">
+          <picture>
+            <source srcset="/img/pond.avif" type="image/avif" />
+            <img class="backdrop" src="/img/pond.webp" alt="" width="1536" height="1024" />
+          </picture>
+          <div class="text">
+            <h2>That’s all for now.</h2>
+            <div class="actions">
+              <a href="https://daniel.metzner.uk">About Daniel</a>
+              <a href="https://til.metzner.uk">Things I learned</a>
+            </div>
+          </div>
+          <a class="still-duck" href="#top" aria-label="Back to the top">
+            <picture>
+              <source srcset="/img/duck-blink.avif" type="image/avif" />
+              <img src="/img/duck-blink.webp" alt="" width="384" height="384" />
+            </picture>
+          </a>
+          <div class="ripples" aria-hidden="true"><i></i><i></i><i></i></div>
+          <footer>
+            <span>© 2026 Daniel Metzner</span>
+            <a href="https://buymeacoffee.com/metzner">☕ Buy me a coffee</a>
+            <a href="/legal.html">Impressum &amp; Datenschutz</a>
+          </footer>
+        </section>
+
+        <div class="ring" aria-hidden="true"></div>
+        <button class="duck" type="button" aria-label="Next product">
+          <span class="facing">
+            <span class="hover">
+              <picture>
+                <source srcset="/img/duck.avif" type="image/avif" />
+                <img src="/img/duck.webp" alt="" width="384" height="384" />
+              </picture>
+              <picture>
+                <source srcset="/img/duck-blink.avif" type="image/avif" />
+                <img class="blink" src="/img/duck-blink.webp" alt="" width="384" height="384" />
+              </picture>
+            </span>
+          </span>
+          <i class="snore" aria-hidden="true">z</i>
+          <i class="snore" aria-hidden="true">z</i>
+        </button>
+        <p class="speech" aria-hidden="true"></p>
       </div>
-
-      <div class="floor" aria-hidden="true">
-        <div class="ground"></div>
-        <div id="ducks"></div>
-      </div>
-
-      <div class="wayfinder">
-        <p class="hint">Looking for one of these?</p>
-        <nav class="links">
-          <a href="https://daniel.metzner.uk">
-            <span class="what">Daniel's portfolio</span>
-            <span class="where">daniel.metzner.uk ↗</span>
-          </a>
-          <a href="https://til.metzner.uk">
-            <span class="what">Things I learned</span>
-            <span class="where">til.metzner.uk ↗</span>
-          </a>
-          <a href="https://verso.metzner.uk">
-            <span class="what">Your bookshelf</span>
-            <span class="where">verso.metzner.uk ↗</span>
-          </a>
-          <a href="https://dailypresent.metzner.uk">
-            <span class="what">Advent calendar</span>
-            <span class="where">dailypresent.metzner.uk ↗</span>
-          </a>
-          <a href="https://callit.metzner.uk">
-            <span class="what">Estimation game</span>
-            <span class="where">callit.metzner.uk ↗</span>
-          </a>
-          <a href="https://mulatschak.metzner.uk">
-            <span class="what">Mulatschak card game</span>
-            <span class="where">mulatschak.metzner.uk ↗</span>
-          </a>
-          <a href="https://tempo.metzner.uk">
-            <span class="what">Training log</span>
-            <span class="where">tempo.metzner.uk ↗</span>
-          </a>
-          <a href="https://overhead.metzner.uk">
-            <span class="what">Header extension</span>
-            <span class="where">overhead.metzner.uk ↗</span>
-          </a>
-        </nav>
-      </div>
-
-      <!-- Austrian § 5 ECG / § 25 MedienG. Its own line, still above the fold on anything
-           taller than a watch — a disclosure nobody can find is not a disclosure. -->
-      <footer class="legal">
-        <a href="/legal.html">Impressum &amp; Datenschutz</a>
-        <span aria-hidden="true">·</span> <a href="https://buymeacoffee.com/metzner">☕ Buy me a coffee</a>
-      </footer>
+      <button class="next" type="button" aria-label="Scroll to the next product" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+      </button>
     </main>
-
-    <script>
-      const cv = document.getElementById("field");
-      const ctx = cv.getContext("2d", { alpha: false });
-      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-      let W, H, DPR, particles, t = 0;
-
-      function resize() {
-        DPR = Math.min(devicePixelRatio || 1, 2);
-        W = cv.width = innerWidth * DPR;
-        H = cv.height = innerHeight * DPR;
-        const count = Math.round(Math.min(1100, (innerWidth * innerHeight) / 1300));
-        particles = Array.from({ length: count }, () => spawn());
-        ctx.fillStyle = "#070708";
-        ctx.fillRect(0, 0, W, H);
-        // Reduced-motion users get the settled frame repainted on every resize
-        // (orientation change / window drag) — not just once at load.
-        if (reduce) renderStatic();
-      }
-      function renderStatic() {
-        // one static settled frame
-        for (let i = 0; i < 220; i++) {
-          for (const p of particles) {
-            const ang = flow(p.x, p.y, t);
-            p.x += Math.cos(ang) * 0.9 * DPR;
-            p.y += Math.sin(ang) * 0.9 * DPR;
-            const r = Math.round(46 + 130 * p.hue);
-            const g = Math.round(230 - 123 * p.hue);
-            const b = Math.round(230 + 25 * p.hue);
-            ctx.fillStyle = `rgba(${r},${g},${b},0.5)`;
-            ctx.fillRect(p.x, p.y, DPR, DPR);
-          }
-        }
-      }
-      function spawn() {
-        return {
-          x: Math.random() * W,
-          y: Math.random() * H,
-          life: 40 + Math.random() * 160,
-          age: Math.random() * 200,
-          hue: Math.random(), // 0=cyan 1=violet
-        };
-      }
-      // cheap layered-sine flow field -> angle
-      function flow(x, y, t) {
-        const a =
-          Math.sin(x * 0.0016 + t) +
-          Math.cos(y * 0.0014 - t * 0.7) +
-          Math.sin((x + y) * 0.0011 + t * 0.45);
-        return a * 1.4;
-      }
-
-      function frame() {
-        t += 0.0016;
-        // fade previous frame -> trails
-        ctx.fillStyle = "rgba(7,7,8,0.032)";
-        ctx.fillRect(0, 0, W, H);
-
-        for (const p of particles) {
-          const ang = flow(p.x, p.y, t);
-          const sp = 1.15 * DPR;
-          p.x += Math.cos(ang) * sp;
-          p.y += Math.sin(ang) * sp;
-          p.age++;
-
-          // cyan -> violet lerp
-          const r = Math.round(46 + (176 - 46) * p.hue);
-          const g = Math.round(230 + (107 - 230) * p.hue);
-          const b = Math.round(230 + (255 - 230) * p.hue);
-          ctx.fillStyle = `rgba(${r},${g},${b},0.62)`;
-          ctx.fillRect(p.x, p.y, DPR * 1.3, DPR * 1.3);
-
-          if (
-            p.age > p.life ||
-            p.x < 0 || p.x > W || p.y < 0 || p.y > H
-          ) {
-            Object.assign(p, spawn());
-            p.age = 0;
-          }
-        }
-        requestAnimationFrame(frame);
-      }
-
-      // The page can scroll now, and on mobile that means the URL bar collapsing fires `resize`
-      // on every gesture. Reseeding 1100 particles there blanks the field mid-scroll, so only a
-      // real width change (rotation, a resized window) counts as a resize.
-      let lastW = innerWidth;
-      addEventListener("resize", () => {
-        if (innerWidth === lastW) return;
-        lastW = innerWidth;
-        resize();
-      });
-      resize(); // paints the static frame too when reduced-motion is set
-      if (!reduce) frame();
-    </script>
-
-    <script>
-      // rubber-duck mascot, same shape as the portfolio's Duck.tsx — waddles
-      // along the floor, turns at the edges. Faces right by default.
-      (function ducks() {
-        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        const layer = document.getElementById("ducks");
-        const svg = (id) =>
-          `<svg class="duck" viewBox="0 0 50 44" aria-hidden="true">
-            <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#ffe15c"/><stop offset="1" stop-color="#f6b400"/>
-            </linearGradient></defs>
-            <g class="leg leg-a" fill="#ef8b1f"><rect x="15" y="34" width="2.2" height="6" rx="1.1"/><path d="M12 40 H20.2 L22 43.5 H10 Z"/></g>
-            <g class="leg leg-b" fill="#d9760f"><rect x="25" y="34" width="2.2" height="6" rx="1.1"/><path d="M22 40 H30.2 L32 43.5 H20 Z"/></g>
-            <path d="M9 20 L1 16 L4 27 Z" fill="url(#${id})"/>
-            <ellipse cx="21" cy="26" rx="15" ry="10.5" fill="url(#${id})"/>
-            <circle cx="34" cy="14" r="8.5" fill="url(#${id})"/>
-            <path d="M41 11 H49 L46 16.5 H41 Z" fill="#ef8b1f"/>
-            <circle cx="35.5" cy="12" r="1.7" fill="#0a0a0f"/>
-            <path d="M15 25 q6 6 13 1" fill="none" stroke="#b97f0a" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round"/>
-          </svg>`;
-
-        const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
-        const floor = () => layer.clientWidth; // the strip they walk, not the viewport
-        const seed = [
-          { x: floor() * 0.25, dir: 1 },
-          { x: floor() * 0.7, dir: -1 },
-        ];
-        layer.innerHTML = seed.map((_, i) => svg("dg" + i)).join("");
-        const flock = [...layer.querySelectorAll(".duck")].map((el, i) => ({
-          x: seed[i].x,
-          dir: seed[i].dir,
-          speed: rnd(0.28, 0.5),
-          w: Math.random() * 6.28,
-          pause: 0, // frames left standing still
-          next: rnd(140, 360), // frames until next random decision
-          el,
-          legA: el.querySelector(".leg-a"),
-          legB: el.querySelector(".leg-b"),
-        }));
-
-        function decide(d) {
-          const r = Math.random();
-          if (r < 0.34) d.dir *= -1; // turn around
-          else if (r < 0.6) d.pause = rnd(50, 170); // stop and dawdle
-          d.speed = rnd(0.28, 0.5);
-          d.next = rnd(140, 380);
-        }
-
-        function step() {
-          const max = Math.max(0, floor() - 46);
-          for (const d of flock) {
-            if (d.pause > 0) {
-              d.pause--; // standing still — legs idle, slight body settle
-            } else {
-              if (--d.next <= 0) decide(d);
-              d.x += d.dir * d.speed;
-              d.w += 0.13;
-              if (d.x < 0) { d.x = 0; d.dir = 1; d.next = rnd(140, 380); }
-              else if (d.x > max) { d.x = max; d.dir = -1; d.next = rnd(140, 380); }
-            }
-            const moving = d.pause <= 0;
-            const s = Math.sin(d.w);
-            const bob = moving ? Math.abs(s) * 1.1 : 0;
-            const tilt = moving ? s * 4 : 0;
-            const face = d.dir < 0 ? -1 : 1; // base faces right; flip going left
-            d.el.style.transform =
-              `translateX(${d.x}px) translateY(${-bob}px) scaleX(${face}) rotate(${tilt}deg)`;
-            const lift = moving ? 2.4 : 0;
-            d.legA.style.transform = `translateY(${s > 0 ? -lift : 0}px) rotate(${moving ? s * 5 : 0}deg)`;
-            d.legB.style.transform = `translateY(${s < 0 ? -lift : 0}px) rotate(${moving ? s * 5 : 0}deg)`;
-          }
-          requestAnimationFrame(step);
-        }
-        step();
-      })();
-    </script>
 
     <!-- cookieless analytics, shared "metzner" dashboard -->
     <script

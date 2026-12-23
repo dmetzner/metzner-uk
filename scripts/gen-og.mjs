@@ -8,7 +8,7 @@
 // temporary file and checks it without touching the committed one.
 import sharp from "sharp";
 
-// rubber duck — same shape as index.html's mascot, scaled up for the card
+// rubber duck — drawn for this card
 const duck = `<g transform="translate(905,300) scale(3.6)" filter="url(#ds)">
   <path d="M9 20 L1 16 L4 27 Z" fill="url(#duck)"/>
   <ellipse cx="21" cy="26" rx="15" ry="10.5" fill="url(#duck)"/>
