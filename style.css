@@ -237,7 +237,7 @@ h1, h2 {
   background-size: 200% 100%;
   /* Soft shapes around the top flowers, the bouquet and the vase: the painting has no edge. */
   mask:
-    linear-gradient(transparent, #000 2% 95%, transparent),
+    linear-gradient(transparent, #000 2% 98%, transparent),
     radial-gradient(39% 20% at 39% 13%, #000 75%, transparent),
     radial-gradient(50% 46% at 50% 40%, #000 78%, transparent),
     radial-gradient(46% 30% at 49% 82%, #000 60%, transparent);
