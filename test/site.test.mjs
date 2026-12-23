@@ -13,19 +13,20 @@ const root = path.join(import.meta.dirname, "..");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 const html = read("index.html");
 const legal = read("legal.html");
-const documents = { "index.html": html, "legal.html": legal };
+const css = read("style.css");
+const documents = { "index.html": html, "legal.html": legal, "style.css": css };
 const host = read("CNAME").trim();
 const origin = `https://${host}`;
 
-/** Local (repo-served) targets of every href/src, ignoring data:, external and fragments. */
+/** Local (repo-served) targets of every href, src, srcset and url(), ignoring data:, external and fragments. */
 function localRefs(markup) {
-  return [...markup.matchAll(/(?:href|src)="([^"]+)"/g)]
+  return [...markup.matchAll(/(?:(?:href|src|srcset)=|url\()"([^"]+)"/g)]
     .map((m) => m[1])
     .filter((ref) => !/^(?:https?:|data:|mailto:|tel:|#)/.test(ref));
 }
 
 test("every local href/src resolves to a file that is committed", () => {
-  // Both documents: nothing here builds or crawls the pages before they are live, so a renamed
+  // Pages and stylesheet: nothing here builds or crawls the pages before they are live, so a renamed
   // asset is only ever caught by this.
   for (const [name, markup] of Object.entries(documents)) {
     const refs = localRefs(markup);
@@ -35,6 +36,16 @@ test("every local href/src resolves to a file that is committed", () => {
       const target = rel === "" ? "index.html" : rel;
       assert.ok(fs.existsSync(path.join(root, target)), `${name}: ${ref} → missing file ${target}`);
     }
+  }
+});
+
+test("every picture ships as AVIF with a WebP fallback, and none is unused", () => {
+  const refs = new Set([...localRefs(html), ...localRefs(css)]);
+  const images = fs.readdirSync(path.join(root, "img"));
+  for (const file of images) {
+    assert.ok(refs.has(`/img/${file}`), `img/${file} is not used by any page`);
+    const twin = file.endsWith(".avif") ? file.replace(".avif", ".webp") : file.replace(".webp", ".avif");
+    assert.ok(images.includes(twin), `img/${file} has no ${twin}`);
   }
 });
 
@@ -122,22 +133,26 @@ test("preloaded fonts are actually used by a @font-face", () => {
   );
   assert.ok(preloads.length > 0, "sanity: the page preloads its fonts");
   for (const href of preloads) {
-    assert.ok(html.includes(`url("${href}")`) || html.includes(`url('${href}')`) || html.includes(`url(${href})`),
+    assert.ok(css.includes(`url("${href}")`),
       `${href} is preloaded but no @font-face src uses it`);
   }
 });
 
-test("the JSON-LD sameAs list and the wayfinder links name the same sites", () => {
+/** Hosts of the sibling sites the page links to. */
+const linkedHosts = [
+  ...new Set([...html.matchAll(/<a[^>]* href="https:\/\/([a-z0-9-]+\.metzner\.uk)/g)].map((m) => m[1])),
+];
+
+test("the JSON-LD sameAs list and the page's links name the same sites", () => {
   // A crawler follows the sameAs list across hosts; a human follows the links. If they drift, one
   // of the two audiences silently stops being told about a site.
-  const nav = html.match(/<nav class="links">([\s\S]*?)<\/nav>/)?.[1] ?? assert.fail("no <nav class=\"links\">");
-  const linked = [...nav.matchAll(/href="(https:\/\/[^"]+)"/g)].map((m) => m[1]);
   const ld = JSON.parse(
     html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ??
       assert.fail("no JSON-LD block")
   );
   assert.equal(ld["@type"], "Person");
-  assert.deepEqual([...ld.sameAs].sort(), [...linked].sort());
+  assert.ok(linkedHosts.length > 0, "sanity: the page links at least one site");
+  assert.deepEqual(ld.sameAs.map((url) => new URL(url).host).sort(), [...linkedHosts].sort());
 });
 
 // ── legal surfaces ───────────────────────────────────────────────────────────────────────
@@ -178,17 +193,15 @@ test("every third party the site loads is disclosed on the legal page", () => {
 
 test("the legal page claims no more privacy than the site delivers", () => {
   // It says there are no cookies and no external font service. Those are checkable.
-  assert.doesNotMatch(html + legal, /fonts\.googleapis|fonts\.gstatic/, "claims self-hosted fonts");
+  assert.doesNotMatch(html + css + legal, /fonts\.googleapis|fonts\.gstatic/, "claims self-hosted fonts");
   assert.doesNotMatch(html + legal, /document\.cookie/, "claims to set no cookies");
 });
 
-test("every site the wayfinder links is named in both halves of the legal page", () => {
+test("every site the page links is named in both halves of the legal page", () => {
   // The drift that actually happened: the hub grew from two linked sites to six while the
   // "Externe Links" paragraph kept naming the first two. Check DE and EN separately — the EN
   // half is a translation, and a translation that lags is the same untrue statement.
-  const nav = html.match(/<nav class="links">([\s\S]*?)<\/nav>/)?.[1] ?? assert.fail("no <nav class=\"links\">");
-  const hosts = [...nav.matchAll(/href="https:\/\/([^"/]+)/g)].map((m) => m[1]);
-  assert.ok(hosts.length > 0, "sanity: the wayfinder links at least one site");
+  const hosts = [...linkedHosts, ...(html.includes("https://play.google.com/") ? ["play.google.com"] : [])];
   // German half = from <main> to the English div, so nothing in <head> can satisfy it.
   const [de, en] = (legal.split("<main>")[1] ?? assert.fail("legal.html has no <main>")).split('<div lang="en">');
   assert.ok(en, 'legal.html has no <div lang="en"> half');
@@ -203,7 +216,7 @@ test("the legal page's 'no local storage' claim is true of the scripts the site 
   // upstream reads localStorage for its #toggle-goatcounter opt-out, which was removed here. A
   // re-vendored count.js would bring it back silently.
   assert.match(legal, /keinen lokalen Speicher/);
-  for (const [name, src] of [["count.js", read("count.js")], ["index.html", html], ["legal.html", legal]]) {
+  for (const [name, src] of [["count.js", read("count.js")], ["main.js", read("main.js")], ["index.html", html], ["legal.html", legal]]) {
     assert.doesNotMatch(src, /\b(?:localStorage|sessionStorage|indexedDB)\b/, `${name} touches browser storage`);
   }
 });

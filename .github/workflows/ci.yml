@@ -23,6 +23,7 @@ jobs:
       - name: Syntax check
         run: |
           node --check count.js
+          node --check main.js
           node --check scripts/gen-og.mjs
       - name: Tests
         run: node --test
