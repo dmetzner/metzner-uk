@@ -10,7 +10,7 @@
     <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
-    <script type="module" src="/main.js"></script>
+    <script type="module" src="/main.js" blocking="render"></script>
 
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23070708'/%3E%3Ctext x='50' y='72' font-family='monospace' font-size='62' font-weight='700' text-anchor='middle' fill='%232ee6e6'%3Em%3C/text%3E%3C/svg%3E" />
 
@@ -52,6 +52,10 @@
   </head>
   <body>
     <main id="top">
+      <h1 class="unseen">metzner.uk: what Daniel Metzner makes</h1>
+      <button class="pause" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M9 7v10M15 7v10" /><path class="play" d="M9 6.5v11l8.5-5.5z" /></svg>
+      </button>
       <div class="stage">
         <section class="world riddlewisp">
           <picture>
@@ -63,14 +67,16 @@
             <img class="still-duck" src="/img/duck.webp" alt="" width="384" height="384" />
           </picture>
           <div class="text">
-            <div class="name">
-              <picture>
-                <source srcset="/img/icon-riddlewisp.avif" type="image/avif" />
-                <img src="/img/icon-riddlewisp.webp" alt="" width="160" height="160" />
-              </picture>
-              Riddlewisp
-            </div>
-            <h1>Come along, once around the world</h1>
+            <h2>
+              <span class="name">
+                <picture>
+                  <source srcset="/img/icon-riddlewisp.avif" type="image/avif" />
+                  <img src="/img/icon-riddlewisp.webp" alt="" width="160" height="160" />
+                </picture>
+                Riddlewisp
+              </span>
+              Come along, once around the world
+            </h2>
             <p class="lead">Painted riddle stories set in real places. A wisp shows you the way.</p>
             <div class="actions">
             <a href="https://riddlewisp.metzner.uk/en/">See the journey</a>
@@ -95,54 +101,58 @@
 
         <section class="world dailypresent">
           <div class="text">
-            <div class="name">
-              <picture>
-                <source srcset="/img/icon-dailypresent.avif" type="image/avif" />
-                <img src="/img/icon-dailypresent.webp" alt="" width="160" height="160" />
-              </picture>
-              DailyPresent
-            </div>
-            <h2 tabindex="-1">A little present, every day.</h2>
+            <h2 tabindex="-1">
+              <span class="name">
+                <picture>
+                  <source srcset="/img/icon-dailypresent.avif" type="image/avif" />
+                  <img src="/img/icon-dailypresent.webp" alt="" width="160" height="160" />
+                </picture>
+                DailyPresent
+              </span>
+              A little present, every day.
+            </h2>
             <p class="lead">Write someone a calendar and send it as a link. For Valentine’s, a birthday, a wedding, or 24 days in December.</p>
             <div class="actions">
             <a href="https://dailypresent.metzner.uk/en">Make a calendar</a>
-            <a href="https://play.google.com/store/apps/details?id=uk.metzner.dailypresent">Google Play</a>
+            <a href="https://play.google.com/store/apps/details?id=uk.metzner.dailypresent" aria-label="DailyPresent on Google Play">Google Play</a>
             </div>
             <p class="note">Free, no ads, no account.</p>
           </div>
-          <div class="bouquet" role="group" aria-label="A calendar as a bouquet: tap a bud and it blooms"></div>
+          <div class="bouquet" role="img" aria-label="A bouquet in full bloom"></div>
           <p class="bud-hint" hidden>Tap a bud. That’s how a day opens.</p>
         </section>
 
-        <section class="world mulatschak">
+        <section class="world far mulatschak">
           <div class="text">
-            <div class="name">
-              <picture>
-                <source srcset="/img/icon-mulatschak.avif" type="image/avif" />
-                <img src="/img/icon-mulatschak.webp" alt="" width="160" height="160" />
-              </picture>
-              Mulatschak
-            </div>
-            <h2>The card game from Austria</h2>
+            <h2>
+              <span class="name">
+                <picture>
+                  <source srcset="/img/icon-mulatschak.avif" type="image/avif" />
+                  <img src="/img/icon-mulatschak.webp" alt="" width="160" height="160" />
+                </picture>
+                Mulatschak
+              </span>
+              The card game from Austria
+            </h2>
             <p class="lead">Start with 15 points, be the first to reach zero. Play alone, online or around one table.</p>
             <div class="actions">
             <a href="https://mulatschak.metzner.uk/">Play now</a>
-            <a href="https://play.google.com/store/apps/details?id=at.heroiceraser.mulatschak">Google Play</a>
+            <a href="https://play.google.com/store/apps/details?id=at.heroiceraser.mulatschak" aria-label="Mulatschak on Google Play">Google Play</a>
             </div>
             <p class="note">Free, no account, works offline.</p>
           </div>
           <div class="figures">
             <picture>
               <source srcset="/img/card-hearts-deuce.avif" type="image/avif" />
-              <img src="/img/card-hearts-deuce.webp" alt="" width="560" height="560" />
+              <img loading="lazy" src="/img/card-hearts-deuce.webp" alt="" width="560" height="560" />
             </picture>
             <picture>
               <source srcset="/img/card-acorns-king.avif" type="image/avif" />
-              <img src="/img/card-acorns-king.webp" alt="King of acorns from the double-German pack" width="560" height="560" />
+              <img loading="lazy" src="/img/card-acorns-king.webp" alt="King of acorns from the double-German pack" width="560" height="560" />
             </picture>
             <picture>
               <source srcset="/img/card-leaves-ober.avif" type="image/avif" />
-              <img src="/img/card-leaves-ober.webp" alt="" width="560" height="560" />
+              <img loading="lazy" src="/img/card-leaves-ober.webp" alt="" width="560" height="560" />
             </picture>
           </div>
           <div class="card acorns" aria-hidden="true"><span></span><span></span></div>
@@ -151,20 +161,22 @@
           <div class="card hearts" aria-hidden="true"><span></span><span></span></div>
         </section>
 
-        <section class="world verso">
+        <section class="world far verso">
           <div class="text">
-            <div class="name">
-              <picture>
-                <source srcset="/img/icon-verso.avif" type="image/avif" />
-                <img src="/img/icon-verso.webp" alt="" width="160" height="160" />
-              </picture>
-              Verso
-            </div>
-            <h2>Never buy a book twice.</h2>
+            <h2>
+              <span class="name">
+                <picture>
+                  <source srcset="/img/icon-verso.avif" type="image/avif" />
+                  <img src="/img/icon-verso.webp" alt="" width="160" height="160" />
+                </picture>
+                Verso
+              </span>
+              Never buy a book twice.
+            </h2>
             <p class="lead">Scan the barcode before you reach the till. Verso tells you if it’s already on your shelf.</p>
             <div class="actions">
             <a href="https://verso.metzner.uk/en">Try the demo</a>
-            <a href="https://play.google.com/store/apps/details?id=uk.metzner.verso">Google Play</a>
+            <a href="https://play.google.com/store/apps/details?id=uk.metzner.verso" aria-label="Verso on Google Play">Google Play</a>
             </div>
             <p class="note">Free on your device, no account needed.</p>
           </div>
@@ -186,15 +198,15 @@
             <i class="beam" aria-hidden="true"></i>
             <picture>
               <source srcset="/img/verso-scan.avif" type="image/avif" />
-              <img src="/img/verso-scan.webp" alt="Verso after a scan: you already own it" width="560" height="977" />
+              <img loading="lazy" src="/img/verso-scan.webp" alt="Verso after a scan: you already own it" width="560" height="977" />
             </picture>
           </div>
         </section>
 
-        <section class="world pond">
+        <section class="world far pond">
           <picture>
             <source srcset="/img/pond.avif" type="image/avif" />
-            <img class="backdrop" src="/img/pond.webp" alt="" width="1536" height="1024" />
+            <img loading="lazy" class="backdrop" src="/img/pond.webp" alt="" width="1536" height="1024" />
           </picture>
           <div class="text">
             <h2>That’s all for now.</h2>
@@ -213,7 +225,7 @@
           <footer>
             <span>© 2026 Daniel Metzner</span>
             <a href="https://buymeacoffee.com/metzner">☕ Buy me a coffee</a>
-            <a href="/legal.html">Impressum &amp; Datenschutz</a>
+            <a href="/legal.html" lang="de">Impressum &amp; Datenschutz</a>
           </footer>
         </section>
 

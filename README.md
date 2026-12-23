@@ -59,7 +59,11 @@ DNS for the apex: A records to GitHub Pages
   fit the screen with room for their picture; otherwise the plain page stays.
 - **The flight runs at 60 fps on a slow phone** because only `transform`, `opacity` and
   `clip-path` change, and only on the parts that move (see `set()` and the `@property` block).
-  After 20 seconds without a touch everything stands still.
+  After 20 seconds without a touch everything stands still, and the pause button switches to
+  the plain page at once. That choice sits in `history.state`, because `legal.html` promises no
+  local storage.
+- **Pictures of far worlds load late.** `.far` marks worlds two or more ahead and moves their lazy
+  pictures off the stage; `blocking="render"` on `main.js` keeps the plain page from loading them first.
 - **Cookieless analytics** via GoatCounter, shared `metzner` dashboard with the
   other sites.
 - The page links six sites: `riddlewisp.` (riddle stories), `dailypresent.` (calendars),
