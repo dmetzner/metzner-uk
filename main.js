@@ -61,7 +61,8 @@ const BUDS = [
 
 function letTapBuds(canTap) {
   bouquet.inert = !canTap;
-  budHint.hidden = !canTap;
+  budHint.hidden = false;
+  budHint.textContent = `${canTap ? "Tap a bud. " : ""}That’s how a day opens.`;
 }
 
 function openBud(bud) {
@@ -174,6 +175,8 @@ function stayPlain() {
   letTapBuds(true);
   stop();
   clearTimeout(restTimer);
+  clearTimeout(speechTimer);
+  speech.classList.remove("on");
   root.classList.remove("flying", "resting", "compact");
   for (const animation of stage.getAnimations({ subtree: true })) animation.cancel();
   main.style.height = "";
@@ -335,19 +338,24 @@ next.addEventListener("click", () => {
 const said = new Set();
 let speechTimer;
 let speechSize = { width: 0, height: 0 };
+let speechSide = -1;
 
 function say(words, ms = 3200) {
   speech.textContent = words;
+  speechSide = -1;
   speech.classList.add("on");
   speechSize = { width: speech.offsetWidth, height: speech.offsetHeight };
   clearTimeout(speechTimer);
-  speechTimer = setTimeout(() => speech.classList.remove("on"), ms);
+  speechTimer = setTimeout(() => {
+    speech.classList.remove("on");
+    if (speech.style.visibility !== "hidden") said.add(words);
+  }, ms);
 }
 
+/** Said is what was on the screen to its end: words cut short by scrolling on come again. */
 function sayOnce(words, ms) {
-  if (said.has(words)) return;
-  said.add(words);
-  say(words, ms);
+  const isSaying = speech.classList.contains("on") && speech.textContent === words;
+  if (!said.has(words) && !isSaying) say(words, ms);
 }
 
 /** Beside, above or below her, wherever it covers no words; nowhere if there is no such place. */
@@ -356,16 +364,20 @@ function placeSpeech(text) {
   const { width: w, height: h } = speechSize;
   const gap = size / 2 + 8;
   const { x, y } = position;
-  const place = [
+  const places = [
     { x: x + gap, y: y - h / 2 },
     { x: x - gap - w, y: y - h / 2 },
     { x: x - w / 2, y: y - gap - h },
     { x: x - w / 2, y: y + gap },
-  ].find((spot) =>
+  ];
+  const isFree = (spot) =>
     spot.x > 6 && spot.x + w < width - 6 && spot.y > 6 && spot.y + h < visibleHeight - 6 &&
     !text.some((box) =>
       spot.x < box.right + 4 && spot.x + w > box.left - 4 &&
-      spot.y < box.bottom + 4 && spot.y + h > box.top - 4));
+      spot.y < box.bottom + 4 && spot.y + h > box.top - 4);
+  // On a phone she sways past the edge of a place all the time: her words stay on their side.
+  if (!narrow || !places[speechSide] || !isFree(places[speechSide])) speechSide = places.findIndex(isFree);
+  const place = places[speechSide];
   speech.style.visibility = place ? "" : "hidden";
   if (place) speech.style.transform = moveTo(place);
 }
@@ -379,6 +391,7 @@ let clock = 0; // seconds in motion
 let enteredAt = 0;
 let bloomedAt = 0;
 let scannedAt = -Infinity;
+let beamTop = 0;
 let afloat = false;
 
 function firstPlace() {
@@ -457,7 +470,7 @@ const wishes = {
     if (t > 0.3) sayOnce("Watch this.", 2200);
     const wish = { x: boxes.bud[bud].x + (narrow ? 0 : size * 0.1), y: boxes.bud[bud].y - size / 2 };
     const isThere = Math.hypot(position.x - wish.x, position.y - wish.y) < size * 0.6;
-    if (isThere && t - bloomedAt > (narrow ? 1.9 : 1.05)) {
+    if (isThere && t - bloomedAt > (narrow ? 1.15 : 1.05)) {
       bloomedAt = t;
       openBud(buds[bud]);
     }
@@ -465,7 +478,7 @@ const wishes = {
   },
 
   [MULATSCHAK](t) {
-    const played = Math.floor((t - 0.7) / 1.5);
+    const played = Math.floor((t - 0.7) / (narrow ? 1 : 1.5));
     for (let i = 0; i <= Math.min(played, cards.length - 1); i++) playCard(i);
     if (played >= cards.length) sayOnce("My trick!");
     const above = boxes.figures.top - size * (narrow ? 0.28 : 0.62);
@@ -478,13 +491,19 @@ const wishes = {
 
   [VERSO](t) {
     const { right, top, height: tall } = boxes.phone;
+    const visible = Math.min(tall, visibleHeight - top - 30);
     const startled = t - scannedAt < 1.3;
     if (startled) {
-      return { x: Math.min(right + size * (narrow ? 0.5 : 1.5), width - size * 0.55), y: top + tall * 0.12 };
+      // On a phone she jumps down, where her words leave the scan's result readable.
+      return narrow
+        ? { x: Math.min(right + size * 0.5, width - size * 0.55), y: top + visible * 0.8 }
+        : { x: Math.min(right + size * 1.5, width - size * 0.55), y: top + tall * 0.12 };
     }
+    // On a phone she flies to the beam at first: nobody waits there until it finds her.
+    const curious = narrow && scannedAt === -Infinity && t > 0.4;
     return {
       x: right + size * (narrow ? 0.3 : 0.42),
-      y: top + Math.min(tall, visibleHeight - top - 30) / 2 + Math.sin(t * 1.7) * 8,
+      y: curious ? Math.min(beamTop, top + visible * 0.8) : top + visible / 2 + Math.sin(t * 1.7) * 8,
     };
   },
 
@@ -496,7 +515,8 @@ const wishes = {
 function sweepBeam(t, settled) {
   const y = boxes.phone.height * (0.5 - 0.36 * Math.cos(clock * 1.75));
   beam.style.transform = `translateY(${px(y)})`;
-  const hitsDuck = Math.abs(boxes.phone.top + y - position.y) < 7;
+  beamTop = boxes.phone.top + y;
+  const hitsDuck = Math.abs(beamTop - position.y) < (narrow ? size / 2 : 7);
   if (current !== VERSO || !settled || !hitsDuck || t < 1 || t - scannedAt < 5.5) return;
   scannedAt = t;
   duck.classList.add("scanned");
@@ -672,6 +692,7 @@ function enter(world) {
   scannedAt = -Infinity;
   afloat = false;
   liftCover(-1);
+  clearTimeout(speechTimer);
   speech.classList.remove("on");
   duck.classList.remove("asleep");
   duck.setAttribute("aria-label", world === POND ? "Wake the duck and go back to the top" : "Next product");
@@ -763,6 +784,7 @@ duck.addEventListener("click", ({ clientX, clientY }) => {
   if (bud && !bud.disabled) return openBud(bud);
   if (current !== POND) return goTo(current + 1);
   duck.classList.remove("asleep");
+  said.add("Good night."); // or it would cut her off
   say("Again? Follow me!", 2600);
   goTo(RIDDLEWISP);
 });
