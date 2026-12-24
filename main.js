@@ -92,6 +92,7 @@ openBud(buds[4]);
 let flying = false;
 let paused = history.state?.paused === true;
 let narrow = false;
+let hasLens = false; // worlds open in a round box and not through a clip-path
 let width = 0;
 let height = 0;
 let visibleHeight = 0; // without what a phone's toolbar covers
@@ -177,6 +178,7 @@ function stayPlain() {
   for (const animation of stage.getAnimations({ subtree: true })) animation.cancel();
   main.style.height = "";
   for (const world of worlds) {
+    openCircle(world.element, null);
     world.element.style.cssText = "";
     set(world, "--in", 1);
     set(world, "--out", 0);
@@ -196,13 +198,16 @@ function layout() {
   const returns = !flying && plainWorld !== null;
   root.classList.add("flying");
   for (const world of worlds) {
-    world.element.classList.remove("closed", "buried");
+    world.element.classList.remove("buried");
+    openCircle(world.element, null);
     world.element.style.cssText = "";
     set(world, "--in", 1);
     set(world, "--out", 0);
   }
 
   width = stage.clientWidth;
+  stage.style.setProperty("--width", px(width));
+  hasLens = getComputedStyle(one(".lens")).display === "block"; // style.css decides
   height = stage.clientHeight;
   visibleHeight = measureVisibleHeight();
   narrow = width <= 900;
@@ -260,6 +265,9 @@ function layout() {
   showPause();
   loadPictures();
   wake();
+  // Measuring opened all worlds. Draw at once, or the last one shows for a frame.
+  stop();
+  frame(performance.now());
 }
 
 /** Once the first world is there, the flight loads the other pictures too, so none pops up late. */
@@ -613,6 +621,24 @@ function flyDuck(wish, dt, settled, t) {
   duck.classList.toggle("tappable", settled && (speed < 130 || isStartled));
 }
 
+/** Shows only this circle of a world; without a circle, all of it. */
+function openCircle(element, circle) {
+  const lens = element.parentElement;
+  if (!circle) {
+    lens.style.cssText = "";
+    element.style.clipPath = element.style.translate = "";
+    return;
+  }
+  const { x, y, radius } = circle;
+  if (!hasLens) {
+    element.style.clipPath = `circle(${px(radius)} at ${px(x)} ${px(y)})`;
+    return;
+  }
+  const [left, top, r] = [x - radius, y - radius, radius].map(Math.round);
+  lens.style.cssText = `inset: ${top}px auto auto ${left}px; width: ${2 * r}px; height: ${2 * r}px; border-radius: 50%`;
+  element.style.translate = `${-left}px ${-top}px`;
+}
+
 /** The world after `from` opens as a circle around the duck; `opening` runs from 0 to 1. */
 function openWorld(from, opening, isStill) {
   // The world before must be painted by the time the reader has scrolled back to its opening. So it
@@ -621,19 +647,18 @@ function openWorld(from, opening, isStill) {
   const light = opening ? ease(clamp((opening - 0.16) / 0.84)) : 0;
   worlds.forEach((world, i) => {
     const isOpening = i === from + 1 && light > 0;
-    world.element.classList.toggle("closed", i > from && !isOpening);
     world.element.classList.toggle("buried", i < (needsLast ? from - 1 : from));
     world.element.classList.toggle("far", i > from + 1);
     set(world, "--out", i === from ? light.toFixed(3) : 0);
     if (!isOpening) {
-      world.element.style.clipPath = "";
+      openCircle(world.element, i > from ? { x: 0, y: 0, radius: 0 } : null);
       set(world, "--in", i <= from ? 1 : 0);
       return;
     }
     const { x, y } = position;
     const farthest = Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) + 30;
     const radius = light * farthest;
-    world.element.style.clipPath = `circle(${px(radius)} at ${px(x)} ${px(y)})`;
+    openCircle(world.element, { x, y, radius });
     set(world, "--in", ease(clamp(light * 1.25)).toFixed(3));
     ring.style.transform = `${moveTo(position)} scale(${(radius / ringRadius).toFixed(3)})`;
   });

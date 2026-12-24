@@ -76,6 +76,7 @@ h1, h2 {
 }
 
 /* ── what every world shares ── */
+.lens { display: contents; }
 .world {
   --focus: #f6ecd6;
   position: relative;
@@ -669,7 +670,6 @@ html:not(.paused) .play { display: none; }
   padding-bottom: calc(96px + 100vh - 100svh);
   isolation: isolate;
 }
-.flying .world.closed { clip-path: circle(0); }
 /* Buried deep under the open one. Not `visibility: hidden`: keyboards and screen readers still get there. */
 .flying .world.buried {
   opacity: 0;
@@ -983,6 +983,26 @@ html:not(.paused) .play { display: none; }
     height: 200px;
     margin: -100px 0 0 -100px;
     will-change: transform;
+  }
+}
+/* The circle a world opens in, where Chrome runs on a phone. A clip-path would have it paint the
+   whole world anew on every frame; a round box is cut out by the graphics chip. Safari, known here
+   by its own font, keeps the clip-path: it lets the box's cut-off corners catch taps. */
+@supports (overflow: clip) and (not (font: -apple-system-body)) {
+  @media (max-width: 900px) {
+    .flying .lens {
+      display: block;
+      position: absolute;
+      inset: 0;
+      overflow: clip;
+      pointer-events: none;
+    }
+    .flying .world:not(.buried) { pointer-events: auto; }
+    .flying .world {
+      right: auto;
+      width: var(--width);
+      will-change: transform;
+    }
   }
 }
 /* main.js sets .compact on low screens. A media query would see a phone's toolbar come and go and
