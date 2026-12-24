@@ -670,6 +670,11 @@ html:not(.paused) .play { display: none; }
   isolation: isolate;
 }
 .flying .world.closed { clip-path: circle(0); }
+/* Buried deep under the open one. Not `visibility: hidden`: keyboards and screen readers still get there. */
+.flying .world.buried {
+  opacity: 0;
+  pointer-events: none;
+}
 .flying .still-duck { display: none; }
 /* Two worlds away and further: its pictures lie outside the stage, so they are not loaded yet. */
 .flying .far :is(.backdrop, .figures img, .phone img) { translate: 150vw; }
@@ -965,21 +970,38 @@ html:not(.paused) .play { display: none; }
   .flying .pond { padding-top: 80px; }
   .flying .pond footer { bottom: calc(100vh - 100svh); }
 }
-@media (max-width: 900px) and (max-height: 700px) {
-  .flying .world { padding-top: 56px; }
-  .flying :is(h1, h2) { font-size: 2.15rem; }
-  .flying .name { margin-bottom: 10px; }
-  .flying .name img {
+/* Every layer costs a phone graphics memory. When it runs out, pieces of the open world go missing
+   and the one below flashes through. So the big pictures get no layer and stand still here, and
+   the ring is drawn once and only stretched. */
+@media (max-width: 900px) {
+  .flying .world .backdrop {
+    transform: scale(1.03);
+    will-change: auto;
+  }
+  .flying .ring {
+    width: 200px;
+    height: 200px;
+    margin: -100px 0 0 -100px;
+    will-change: transform;
+  }
+}
+/* main.js sets .compact on low screens. A media query would see a phone's toolbar come and go and
+   change the size of the words while the reader scrolls. */
+@media (max-width: 900px) {
+  .compact .world { padding-top: 56px; }
+  .compact :is(h1, h2) { font-size: 2.15rem; }
+  .compact .name { margin-bottom: 10px; }
+  .compact .name img {
     width: 36px;
     height: 36px;
   }
-  .flying .lead {
+  .compact .lead {
     margin: 10px 0 14px;
     font-size: 1.05rem;
     line-height: 1.42;
   }
-  .flying .note { margin-top: 10px; }
-  .flying .actions a:first-child { padding: 11px 20px; }
+  .compact .note { margin-top: 10px; }
+  .compact .actions a:first-child { padding: 11px 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
